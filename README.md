@@ -125,7 +125,14 @@ export CLIPSY_AUTO_PASTE=false
 
 When Auto-Paste is enabled (the default), clicking a Clipsy entry copies it to the clipboard **and** pastes it directly where your cursor was — no need to Cmd+V manually. You can toggle this on/off from the menu.
 
-Auto-Paste requires **macOS Accessibility permission**. The first time it fires, macOS will prompt you to grant access to the app running Clipsy (e.g., Terminal, VS Code, or iTerm). Grant it in **System Settings > Privacy & Security > Accessibility**. If permission is not granted, Clipsy falls back to copy-only behavior silently.
+Auto-Paste requires **macOS Accessibility permission** for the process running Clipsy. Grant it in **System Settings > Privacy & Security > Accessibility**:
+
+- Started at login (the default install): the **Python** app that runs Clipsy (for a Homebrew Python, `Python.app` inside the `python@3.x` framework).
+- Started with `clipsy run` from a terminal: that terminal app (Terminal, iTerm, VS Code).
+
+Without the permission, Clipsy copies only: the menu shows `Auto-Paste: On (needs Accessibility permission)`, a click shows a "Copied to clipboard" notification saying so, and the log records it at startup.
+
+Homebrew Python is not signed by a developer, so macOS ties the permission to that exact Python build. After a Python upgrade, re-grant it (remove and re-add Python in the Accessibility list).
 
 ## Data Storage
 

@@ -11,11 +11,12 @@ from clipsy.config import AUTO_PASTE, DB_PATH, IMAGE_DIR, MAX_PINNED_ENTRIES, ME
 from clipsy.models import ClipboardEntry, ContentType
 from clipsy.monitor import ClipboardMonitor
 from clipsy.storage import StorageManager
-from clipsy.utils import create_thumbnail, ensure_dirs, simulate_paste
+from clipsy.utils import create_thumbnail, ensure_dirs, is_accessibility_trusted, simulate_paste
 
 logger = logging.getLogger(__name__)
 
 ENTRY_KEY_PREFIX = "clipsy_entry_"
+NEEDS_ACCESSIBILITY = "needs Accessibility permission"
 
 
 @dataclass
@@ -44,7 +45,16 @@ class ClipsyApp(rumps.App):
         self._monitor = ClipboardMonitor(self._storage, on_change=self._refresh_menu)
         self._entry_ids: dict[str, int] = {}
         self._auto_paste = AUTO_PASTE
+        self._log_auto_paste_permission()
         self._build_menu()
+
+    def _log_auto_paste_permission(self) -> None:
+        trusted = is_accessibility_trusted()
+        status = {True: "granted", False: "missing", None: "unknown"}[trusted]
+        if self._auto_paste and trusted is False:
+            logger.warning("Auto-paste is on but Accessibility permission is missing; clicks will copy only")
+        else:
+            logger.info("Auto-paste %s; Accessibility permission %s", "on" if self._auto_paste else "off", status)
 
     def _build_menu(self) -> None:
         """Build the menu from computed specifications."""
@@ -80,6 +90,8 @@ class ClipsyApp(rumps.App):
                 specs.append(self._compute_entry_spec(entry))
 
         auto_paste_label = "Auto-Paste: On" if self._auto_paste else "Auto-Paste: Off"
+        if self._auto_paste and is_accessibility_trusted() is False:
+            auto_paste_label = f"Auto-Paste: On ({NEEDS_ACCESSIBILITY})"
         specs.extend([
             None,  # separator
             MenuItemSpec(auto_paste_label, callback=self._on_toggle_auto_paste),
@@ -244,10 +256,13 @@ class ClipsyApp(rumps.App):
             if copied:
                 self._storage.update_timestamp(entry_id)
                 self._refresh_menu()
-                if self._auto_paste:
+                if self._auto_paste and is_accessibility_trusted() is not False:
                     import threading
 
                     threading.Timer(0.05, simulate_paste).start()
+                elif self._auto_paste:
+                    logger.warning("Auto-paste skipped: Accessibility permission is missing")
+                    rumps.notification("Clipsy", "", f"Copied to clipboard (auto-paste {NEEDS_ACCESSIBILITY})", sound=False)
                 else:
                     rumps.notification("Clipsy", "", "Copied to clipboard", sound=False)
         except Exception:

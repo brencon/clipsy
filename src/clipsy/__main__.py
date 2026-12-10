@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from clipsy import lifecycle
 from clipsy.config import LOG_PATH
 from clipsy.utils import ensure_dirs
 
@@ -134,18 +135,20 @@ def run_app():
     """Run the Clipsy application."""
     ensure_dirs()
 
+    handlers = [logging.FileHandler(LOG_PATH)]
+    if not lifecycle.stderr_is_file(LOG_PATH):
+        handlers.append(logging.StreamHandler(sys.stderr))
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-        handlers=[
-            logging.FileHandler(LOG_PATH),
-            logging.StreamHandler(sys.stderr),
-        ],
+        handlers=handlers,
     )
+    lifecycle.log_startup()
 
     from clipsy.app import ClipsyApp
 
     app = ClipsyApp()
+    lifecycle.install_termination_logger()
     app.run()
 
 

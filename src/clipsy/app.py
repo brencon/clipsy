@@ -332,5 +332,6 @@ class ClipsyApp(rumps.App):
         webbrowser.open("https://github.com/sponsors/brencon")
 
     def _on_quit(self, _sender) -> None:
+        logger.info("Quit requested from menu")
         self._storage.close()
         rumps.quit_application()

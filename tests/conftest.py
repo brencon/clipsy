@@ -1,3 +1,4 @@
+import subprocess
 from datetime import datetime
 
 import pytest
@@ -7,6 +8,32 @@ from clipsy.storage import StorageManager
 
 # Sentinel to distinguish "not provided" from "explicitly None"
 _UNSET = object()
+
+_RealPopen = subprocess.Popen
+
+
+class _GuardedPopen(_RealPopen):
+    def __init__(self, args, *a, **kw):
+        cmd = args if isinstance(args, str) else " ".join(map(str, args))
+        if cmd.split() and cmd.split()[0].endswith("launchctl"):
+            raise AssertionError(f"test tried to run real launchctl: {cmd}")
+        super().__init__(args, *a, **kw)
+
+
+@pytest.fixture(autouse=True)
+def isolate_launchagent(monkeypatch, tmp_path):
+    """Keep tests away from the real LaunchAgent.
+
+    A test that reaches the real install path would rewrite
+    ~/Library/LaunchAgents/com.clipsy.app.plist and unload/load it, restarting
+    the user's running clipsy.
+    """
+    import clipsy.__main__ as cli
+
+    launchagent_dir = tmp_path / "LaunchAgents"
+    monkeypatch.setattr(cli, "LAUNCHAGENT_DIR", launchagent_dir)
+    monkeypatch.setattr(cli, "PLIST_PATH", launchagent_dir / cli.PLIST_NAME)
+    monkeypatch.setattr(subprocess, "Popen", _GuardedPopen)
 
 
 @pytest.fixture

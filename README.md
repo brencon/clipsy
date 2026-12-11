@@ -132,7 +132,7 @@ Auto-Paste requires **macOS Accessibility permission** for the process running C
 
 Without the permission, Clipsy copies only: the menu shows `Auto-Paste: On (needs Accessibility permission)`, a click shows a "Copied to clipboard" notification saying so, and the log records it at startup.
 
-Homebrew Python is not signed by a developer, so macOS ties the permission to that exact Python build. After a Python upgrade, re-grant it (remove and re-add Python in the Accessibility list).
+Homebrew Python is not signed by a developer, so macOS ties the permission to that exact Python build. After a Python upgrade, re-grant it (remove and re-add Python in the Accessibility list). On a managed Mac, changing Accessibility settings may need an administrator session.
 
 ## Data Storage
 

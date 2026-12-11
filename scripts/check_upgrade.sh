@@ -14,8 +14,8 @@ DATA_DIR="${CLIPSY_DATA_DIR:-$HOME/.local/share/clipsy}"
 LOG="${CLIPSY_LOG:-$DATA_DIR/clipsy.log}"
 
 fail=0
-ok()  { echo "  ok    $1"; }
-bad() { echo "  FAIL  $1"; fail=1; }
+ok()  { echo "  ok    $1" || true; }
+bad() { echo "  FAIL  $1" || true; fail=1; }
 
 VER="${1:-$(curl -fsS https://pypi.org/pypi/clipsy/json | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])")}"
 echo "Checking the running clipsy against $VER"
@@ -23,7 +23,8 @@ echo "Checking the running clipsy against $VER"
 echo "1. installed copy"
 read -r inst_ver venv_py < <("$VENV/bin/python" -c "import importlib.metadata as m,platform; print(m.version('clipsy'), platform.python_version())" 2>/dev/null)
 [ "${inst_ver:-}" = "$VER" ] && ok "pipx has clipsy $inst_ver (Python $venv_py)" || bad "pipx has clipsy ${inst_ver:-none}, expected $VER"
-dist=$(ls -d "$VENV"/lib/python*/site-packages/clipsy-"${inst_ver:-x}".dist-info 2>/dev/null | head -1)
+dists=("$VENV"/lib/python*/site-packages/clipsy-"${inst_ver:-x}".dist-info)
+dist="${dists[0]}"; [ -d "$dist" ] || dist=""
 installed_at=$([ -n "$dist" ] && stat -f %m "$dist" || echo 0)
 
 echo "2. running process"
@@ -40,7 +41,7 @@ else
   fi
   ps -o command= -p "$pid" | grep -qF "$BIN run" && ok "runs $BIN" || bad "pid $pid is not $BIN: $(ps -o command= -p "$pid")"
 fi
-others=$(ps -axo pid=,command= | grep -E '[c]lipsy( run|$)|-m [c]lipsy' | grep -v check_upgrade | awk -v p="$pid" '$1!=p{print}')
+others=$(pgrep -lf 'clipsy( run|$)|-m clipsy' | awk -v p="$pid" '$1!=p{print}')
 [ -z "$others" ] && ok "no other clipsy process" || bad "other clipsy processes: $(echo "$others" | tr '\n' ';')"
 
 echo "3. log for pid ${pid:-?}"

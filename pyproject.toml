@@ -52,6 +52,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+filterwarnings = ["error"]
 
 [tool.semantic_release]
 version_toml = ["pyproject.toml:project.version"]

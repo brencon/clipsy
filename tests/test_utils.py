@@ -1,7 +1,18 @@
 import struct
 from unittest.mock import MagicMock, patch
 
-from clipsy.utils import compute_hash, create_thumbnail, ensure_dirs, get_image_dimensions, simulate_paste, truncate_text
+import pytest
+
+from clipsy.utils import (
+    APPLICATION_SERVICES,
+    compute_hash,
+    create_thumbnail,
+    ensure_dirs,
+    get_image_dimensions,
+    is_accessibility_trusted,
+    simulate_paste,
+    truncate_text,
+)
 
 
 class TestComputeHash:
@@ -254,3 +265,20 @@ class TestSimulatePaste:
 
         for call in mock_quartz.CGEventPost.call_args_list:
             assert call.args[0] == mock_quartz.kCGHIDEventTap
+
+
+class TestIsAccessibilityTrusted:
+    @pytest.mark.parametrize("value", [True, False])
+    def test_returns_ax_is_process_trusted(self, value):
+        lib = MagicMock()
+        lib.AXIsProcessTrusted.return_value = value
+        with patch("ctypes.cdll.LoadLibrary", return_value=lib) as load:
+            assert is_accessibility_trusted() is value
+        load.assert_called_once_with(APPLICATION_SERVICES)
+
+    def test_returns_none_when_framework_cannot_load(self):
+        with patch("ctypes.cdll.LoadLibrary", side_effect=OSError("missing")):
+            assert is_accessibility_trusted() is None
+
+    def test_real_call_returns_bool(self):
+        assert is_accessibility_trusted() in (True, False)

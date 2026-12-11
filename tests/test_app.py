@@ -3,6 +3,7 @@
 Since ClipsyApp inherits from rumps.App which requires macOS GUI components,
 we test the core logic by testing the methods directly with mocked dependencies.
 """
+import logging
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 
@@ -1130,7 +1131,8 @@ class TestComputeMenuSpecs:
 class TestAutoPaste:
     """Test auto-paste toggle and behavior."""
 
-    def test_menu_shows_auto_paste_on(self, clipsy_app):
+    @patch("clipsy.app.is_accessibility_trusted", return_value=True)
+    def test_menu_shows_auto_paste_on(self, _mock_trusted, clipsy_app):
         clipsy_app._auto_paste = True
         specs = clipsy_app._compute_menu_specs()
         titles = [s.title if s else None for s in specs]
@@ -1149,9 +1151,12 @@ class TestAutoPaste:
         clipsy_app._on_toggle_auto_paste(None)
         assert clipsy_app._auto_paste is False
 
+    @patch("clipsy.app.is_accessibility_trusted", return_value=True)
     @patch("clipsy.app.simulate_paste")
     @patch("clipsy.app.rumps")
-    def test_auto_paste_schedules_paste_when_enabled(self, mock_rumps, mock_sim_paste, clipsy_app, make_entry):
+    def test_auto_paste_schedules_paste_when_enabled(
+        self, mock_rumps, mock_sim_paste, _mock_trusted, clipsy_app, make_entry
+    ):
         clipsy_app._build_menu = MagicMock()
         clipsy_app._auto_paste = True
 
@@ -1221,6 +1226,105 @@ class TestAutoPaste:
             clipsy_app._on_entry_click(sender)
 
         mock_rumps.notification.assert_called_once_with("Clipsy", "", "Copied to clipboard", sound=False)
+
+
+def _click_text_entry(clipsy_app, make_entry):
+    clipsy_app._build_menu = MagicMock()
+    entry_id = clipsy_app._storage.add_entry(make_entry("test", content_hash="h1"))
+    clipsy_app._entry_ids[f"clipsy_entry_{entry_id}"] = entry_id
+    sender = MagicMock()
+    sender._id = f"clipsy_entry_{entry_id}"
+    mock_ns_event = MagicMock()
+    mock_ns_event.modifierFlags.return_value = 0
+    mock_ns_pasteboard = MagicMock()
+    with patch.dict(
+        "sys.modules",
+        {
+            "AppKit": MagicMock(
+                NSEvent=mock_ns_event,
+                NSAlternateKeyMask=0x80000,
+                NSPasteboard=mock_ns_pasteboard,
+                NSPasteboardTypeString="public.utf8-plain-text",
+                NSPasteboardTypePNG="public.png",
+            ),
+            "Foundation": MagicMock(NSData=MagicMock()),
+        },
+    ):
+        with patch("threading.Timer") as mock_timer_cls:
+            clipsy_app._on_entry_click(sender)
+    return mock_timer_cls
+
+
+class TestAutoPasteAccessibility:
+    """Auto-paste when Accessibility permission is missing or unknown."""
+
+    @patch("clipsy.app.is_accessibility_trusted", return_value=False)
+    def test_menu_flags_missing_permission(self, _mock_trusted, clipsy_app):
+        from clipsy.app import NEEDS_ACCESSIBILITY
+
+        clipsy_app._auto_paste = True
+        titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
+        assert f"Auto-Paste: On ({NEEDS_ACCESSIBILITY})" in titles
+
+    @patch("clipsy.app.is_accessibility_trusted", return_value=None)
+    def test_menu_plain_when_permission_unknown(self, _mock_trusted, clipsy_app):
+        clipsy_app._auto_paste = True
+        titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
+        assert "Auto-Paste: On" in titles
+
+    @patch("clipsy.app.is_accessibility_trusted", return_value=False)
+    def test_menu_off_does_not_check_permission(self, mock_trusted, clipsy_app):
+        clipsy_app._auto_paste = False
+        titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
+        assert "Auto-Paste: Off" in titles
+        mock_trusted.assert_not_called()
+
+    @patch("clipsy.app.is_accessibility_trusted", return_value=False)
+    @patch("clipsy.app.rumps")
+    def test_click_without_permission_copies_and_says_so(self, mock_rumps, _mock_trusted, clipsy_app, make_entry):
+        from clipsy.app import NEEDS_ACCESSIBILITY
+
+        clipsy_app._auto_paste = True
+        mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
+
+        mock_timer_cls.assert_not_called()
+        mock_rumps.notification.assert_called_once_with(
+            "Clipsy", "", f"Copied to clipboard (auto-paste {NEEDS_ACCESSIBILITY})", sound=False
+        )
+
+    @patch("clipsy.app.is_accessibility_trusted", return_value=None)
+    @patch("clipsy.app.simulate_paste")
+    @patch("clipsy.app.rumps")
+    def test_click_with_unknown_permission_still_pastes(
+        self, mock_rumps, mock_sim_paste, _mock_trusted, clipsy_app, make_entry
+    ):
+        clipsy_app._auto_paste = True
+        mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
+
+        mock_timer_cls.assert_called_once_with(0.05, mock_sim_paste)
+        mock_rumps.notification.assert_not_called()
+
+    @pytest.mark.parametrize(
+        ("auto_paste", "trusted", "level", "text"),
+        [
+            (True, False, "WARNING", "permission is missing"),
+            (True, True, "INFO", "Auto-paste on; Accessibility permission granted"),
+            (False, False, "INFO", "Auto-paste off; Accessibility permission missing"),
+            (True, None, "INFO", "Auto-paste on; Accessibility permission unknown"),
+        ],
+    )
+    def test_startup_log(self, clipsy_app, caplog, auto_paste, trusted, level, text):
+        from clipsy.app import ClipsyApp
+
+        clipsy_app._auto_paste = auto_paste
+        with patch("clipsy.app.is_accessibility_trusted", return_value=trusted), caplog.at_level(
+            logging.INFO, logger="clipsy.app"
+        ):
+            ClipsyApp._log_auto_paste_permission(clipsy_app)
+
+        record = caplog.records[-1]
+        assert record.levelname == level
+        assert text in record.getMessage()
 
 
 class TestComputeSearchResultsSpecs:

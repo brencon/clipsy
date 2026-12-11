@@ -7,7 +7,7 @@ from typing import Callable
 import rumps
 
 from clipsy import __version__
-from clipsy.config import AUTO_PASTE, DB_PATH, IMAGE_DIR, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
+from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, AUTO_PASTE, DB_PATH, IMAGE_DIR, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
 from clipsy.models import ClipboardEntry, ContentType
 from clipsy.monitor import ClipboardMonitor
 from clipsy.storage import StorageManager
@@ -50,6 +50,7 @@ class ClipsyApp(rumps.App):
 
     def _log_auto_paste_permission(self) -> None:
         trusted = is_accessibility_trusted()
+        self._accessibility_trusted = trusted
         status = {True: "granted", False: "missing", None: "unknown"}[trusted]
         if self._auto_paste and trusted is False:
             logger.warning("Auto-paste is on but Accessibility permission is missing; clicks will copy only")
@@ -196,6 +197,16 @@ class ClipsyApp(rumps.App):
     @rumps.timer(POLL_INTERVAL)
     def _poll_clipboard(self, _sender) -> None:
         self._monitor.check_clipboard()
+
+    @rumps.timer(ACCESSIBILITY_CHECK_INTERVAL)
+    def _recheck_accessibility(self, _sender) -> None:
+        """Pick up a permission granted or revoked while running, without a restart."""
+        trusted = is_accessibility_trusted()
+        if trusted is None or trusted == self._accessibility_trusted:
+            return
+        self._accessibility_trusted = trusted
+        logger.info("Accessibility permission is now %s", "granted" if trusted else "missing")
+        self._refresh_menu()
 
     def _on_entry_click(self, sender) -> None:
         entry_id = self._entry_ids.get(getattr(sender, "_id", ""))

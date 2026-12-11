@@ -1327,6 +1327,57 @@ class TestAutoPasteAccessibility:
         assert text in record.getMessage()
 
 
+class TestAccessibilityRecheck:
+    """Permission granted or revoked while the app is running."""
+
+    def _recheck(self, clipsy_app, before, now, caplog):
+        from clipsy.app import ClipsyApp
+
+        clipsy_app._accessibility_trusted = before
+        clipsy_app._refresh_menu = MagicMock()
+        with patch("clipsy.app.is_accessibility_trusted", return_value=now), caplog.at_level(
+            logging.INFO, logger="clipsy.app"
+        ):
+            ClipsyApp._recheck_accessibility(clipsy_app, None)
+        return [r.getMessage() for r in caplog.records]
+
+    @pytest.mark.parametrize(("before", "now", "word"), [(False, True, "granted"), (True, False, "missing"), (None, True, "granted")])
+    def test_flip_is_logged_and_menu_refreshed(self, clipsy_app, caplog, before, now, word):
+        messages = self._recheck(clipsy_app, before, now, caplog)
+
+        assert messages == [f"Accessibility permission is now {word}"]
+        clipsy_app._refresh_menu.assert_called_once()
+        assert clipsy_app._accessibility_trusted is now
+
+    @pytest.mark.parametrize("state", [True, False])
+    def test_no_change_does_nothing(self, clipsy_app, caplog, state):
+        messages = self._recheck(clipsy_app, state, state, caplog)
+
+        assert messages == []
+        clipsy_app._refresh_menu.assert_not_called()
+
+    def test_unknown_result_is_ignored(self, clipsy_app, caplog):
+        messages = self._recheck(clipsy_app, True, None, caplog)
+
+        assert messages == []
+        clipsy_app._refresh_menu.assert_not_called()
+        assert clipsy_app._accessibility_trusted is True
+
+    @pytest.mark.parametrize("trusted", [True, False, None])
+    def test_startup_check_records_state(self, clipsy_app, trusted):
+        from clipsy.app import ClipsyApp
+
+        with patch("clipsy.app.is_accessibility_trusted", return_value=trusted):
+            ClipsyApp._log_auto_paste_permission(clipsy_app)
+
+        assert clipsy_app._accessibility_trusted is trusted
+
+    def test_recheck_interval_is_configured(self):
+        from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, POLL_INTERVAL
+
+        assert ACCESSIBILITY_CHECK_INTERVAL > POLL_INTERVAL
+
+
 class TestComputeSearchResultsSpecs:
     """Test _compute_search_results_specs method."""
 

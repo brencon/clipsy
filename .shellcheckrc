@@ -1,0 +1,4 @@
+# SC2015 warns that `A && B || C` is not if-then-else: C also runs if B fails.
+# The scripts use `test && ok "..." || bad "..."`, where ok and bad only print
+# a line and always return 0, so C runs only when A fails.
+disable=SC2015

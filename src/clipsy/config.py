@@ -7,6 +7,7 @@ IMAGE_DIR = DATA_DIR / "images"
 LOG_PATH = DATA_DIR / "clipsy.log"
 
 POLL_INTERVAL = 0.5  # seconds between clipboard checks
+ACCESSIBILITY_CHECK_INTERVAL = 10  # seconds between Accessibility permission re-checks
 MAX_ENTRIES = 500  # auto-purge threshold
 MAX_TEXT_SIZE = 1_000_000  # 1MB text limit
 MAX_IMAGE_SIZE = 10_000_000  # 10MB image limit

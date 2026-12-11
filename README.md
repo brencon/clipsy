@@ -7,21 +7,21 @@
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A lightweight clipboard history manager for macOS. Runs as a menu bar icon — no admin privileges, no code signing, no App Store required.
+A lightweight clipboard history manager for macOS. Runs as a menu bar icon: no admin privileges, no code signing, no App Store required.
 
 ## Features
 
-- **Clipboard history** — Automatically captures text, images, and file copies
-- **Image thumbnails** — Visual previews for copied images in the menu
-- **Sensitive data masking** — Auto-detects API keys, passwords, SSNs, credit cards, private keys, and tokens; displays masked previews with 🔒 icon
-- **Search** — Full-text search across all clipboard entries (SQLite FTS5)
-- **Rich text preservation** — Preserves RTF and HTML formatting when re-copying from history (e.g., bold, italic, links from web pages)
-- **Pin favorites** — Option-click to pin up to 5 frequently-used snippets (sensitive data cannot be pinned)
-- **Auto-paste** — Click any entry and it pastes directly where your cursor was (toggle on/off from the menu; requires macOS Accessibility permission)
-- **Deduplication** — Copying the same content twice bumps it to the top instead of creating a duplicate
-- **Auto-purge** — Keeps the most recent 500 entries, automatically cleans up old ones
-- **Persistent storage** — History survives app restarts (SQLite database)
-- **Corporate IT friendly** — Runs as a plain Python process, no `.app` bundle or Gatekeeper issues
+- **Clipboard history**: Automatically captures text, images, and file copies
+- **Image thumbnails**: Visual previews for copied images in the menu
+- **Sensitive data masking**: Auto-detects API keys, passwords, SSNs, credit cards, private keys, and tokens; displays masked previews with 🔒 icon
+- **Search**: Full-text search across all clipboard entries (SQLite FTS5)
+- **Rich text preservation**: Preserves RTF and HTML formatting when re-copying from history (e.g., bold, italic, links from web pages)
+- **Pin favorites**: Option-click to pin up to 5 frequently-used snippets (sensitive data cannot be pinned)
+- **Auto-paste**: Click any entry and it pastes directly where your cursor was (toggle on/off from the menu; requires macOS Accessibility permission)
+- **Deduplication**: Copying the same content twice bumps it to the top instead of creating a duplicate
+- **Auto-purge**: Keeps the most recent 500 entries, automatically cleans up old ones
+- **Persistent storage**: History survives app restarts (SQLite database)
+- **Corporate IT friendly**: Runs as a plain Python process, no `.app` bundle or Gatekeeper issues
 
 ## Requirements
 
@@ -119,7 +119,7 @@ clipsy run        # Run in foreground (for debugging)
 
 | Variable | Default | Range | Description |
 |----------|---------|-------|-------------|
-| `CLIPSY_MENU_DISPLAY_COUNT` | `10` | 5–50 | Number of entries shown in the menu |
+| `CLIPSY_MENU_DISPLAY_COUNT` | `10` | 5 to 50 | Number of entries shown in the menu |
 | `CLIPSY_AUTO_PASTE` | `true` | `true`/`false` | Auto-paste on click (requires Accessibility permission) |
 
 ```bash
@@ -132,7 +132,7 @@ export CLIPSY_AUTO_PASTE=false
 
 ### Auto-Paste
 
-When Auto-Paste is enabled (the default), clicking a Clipsy entry copies it to the clipboard **and** pastes it directly where your cursor was — no need to Cmd+V manually. You can toggle this on/off from the menu.
+When Auto-Paste is enabled (the default), clicking a Clipsy entry copies it to the clipboard **and** pastes it directly where your cursor was, so there is no need to press Cmd+V. You can toggle this on/off from the menu.
 
 Auto-Paste requires **macOS Accessibility permission** for the process running Clipsy. Grant it in **System Settings > Privacy & Security > Accessibility**:
 
@@ -191,13 +191,13 @@ Releases are automatic. On every push to `main`, the Release workflow runs [pyth
 NSPasteboard → monitor.py → redact.py → storage.py (SQLite) → app.py (menu bar UI)
 ```
 
-- **`app.py`** — `rumps.App` subclass; renders the menu bar dropdown, handles clicks and search
+- **`app.py`**: `rumps.App` subclass; renders the menu bar dropdown, handles clicks and search
 - **`lifecycle.py`**: Startup and shutdown logging, including who asked Clipsy to quit
-- **`monitor.py`** — Polls `NSPasteboard.changeCount()` every 0.5s; detects text, images, and file copies
-- **`storage.py`** — SQLite with FTS5 full-text search, SHA-256 deduplication, auto-purge
-- **`redact.py`** — Sensitive data detection and masking (API keys, passwords, SSN, credit cards, tokens)
-- **`config.py`** — Constants, paths, limits
-- **`models.py`** — `ClipboardEntry` dataclass, `ContentType` enum
+- **`monitor.py`**: Polls `NSPasteboard.changeCount()` every 0.5s; detects text, images, and file copies
+- **`storage.py`**: SQLite with FTS5 full-text search, SHA-256 deduplication, auto-purge
+- **`redact.py`**: Sensitive data detection and masking (API keys, passwords, SSN, credit cards, tokens)
+- **`config.py`**: Constants, paths, limits
+- **`models.py`**: `ClipboardEntry` dataclass, `ContentType` enum
 - **`utils.py`**: Hashing, text truncation, PNG dimension parsing, thumbnail generation, auto-paste and the Accessibility permission check
 
 ### Dependencies
@@ -205,8 +205,8 @@ NSPasteboard → monitor.py → redact.py → storage.py (SQLite) → app.py (me
 - **`rumps`**: macOS menu bar app framework
 - **`pyobjc-framework-Cocoa`**: AppKit and Foundation (NSPasteboard, images, events)
 - **`pyobjc-framework-Quartz`**: Keyboard event simulation for auto-paste
-- **`sqlite3`** — Built into Python
+- **`sqlite3`**: Built into Python
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+MIT License. See [LICENSE](LICENSE) for details.

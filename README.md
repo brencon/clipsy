@@ -26,7 +26,7 @@ A lightweight clipboard history manager for macOS. Runs as a menu bar icon — n
 ## Requirements
 
 - macOS
-- Python 3.10+ (Homebrew recommended: `brew install python3`)
+- Python 3.10+ (tested on 3.10 to 3.14; Homebrew recommended: `brew install python3`)
 
 ## Installation
 
@@ -125,7 +125,14 @@ export CLIPSY_AUTO_PASTE=false
 
 When Auto-Paste is enabled (the default), clicking a Clipsy entry copies it to the clipboard **and** pastes it directly where your cursor was — no need to Cmd+V manually. You can toggle this on/off from the menu.
 
-Auto-Paste requires **macOS Accessibility permission**. The first time it fires, macOS will prompt you to grant access to the app running Clipsy (e.g., Terminal, VS Code, or iTerm). Grant it in **System Settings > Privacy & Security > Accessibility**. If permission is not granted, Clipsy falls back to copy-only behavior silently.
+Auto-Paste requires **macOS Accessibility permission** for the process running Clipsy. Grant it in **System Settings > Privacy & Security > Accessibility**:
+
+- Started at login (the default install): the **Python** app that runs Clipsy (for a Homebrew Python, `Python.app` inside the `python@3.x` framework).
+- Started with `clipsy run` from a terminal: that terminal app (Terminal, iTerm, VS Code).
+
+Without the permission, Clipsy copies only: the menu shows `Auto-Paste: On (needs Accessibility permission)`, a click shows a "Copied to clipboard" notification saying so, and the log records it at startup.
+
+Homebrew Python is not signed by a developer, so macOS ties the permission to that exact Python build. After a Python upgrade, re-grant it (remove and re-add Python in the Accessibility list). On a managed Mac, changing Accessibility settings may need an administrator session.
 
 ## Data Storage
 
@@ -136,6 +143,19 @@ All data is stored in `~/.local/share/clipsy/`:
 | `clipsy.db` | SQLite database with clipboard entries |
 | `images/` | Saved clipboard images (PNG files) |
 | `clipsy.log` | Application log |
+
+### What the log records
+
+`clipsy.log` gets a line when Clipsy starts and stops, the Accessibility permission state at startup, and any change to it while running. When something else quits Clipsy (an Apple Event from another app), the stop line names the sender.
+
+```
+[INFO] clipsy.lifecycle: Clipsy 1.10.1 starting (pid 4242, Python 3.14.2)
+[INFO] clipsy.app: Auto-paste on; Accessibility permission granted
+[INFO] clipsy.app: Accessibility permission is now missing
+[INFO] clipsy.lifecycle: Clipsy terminating (pid 4242): Apple Event from pid 517 (Script Editor)
+```
+
+The permission is re-checked every 10 seconds, so granting it in System Settings takes effect without restarting Clipsy.
 
 ## Development
 
@@ -150,6 +170,12 @@ All data is stored in `~/.local/share/clipsy/`:
 .venv/bin/python -m pytest tests/ --cov=clipsy --cov-report=term-missing
 ```
 
+The test suite never touches your real login item: a fixture in `tests/conftest.py` points the LaunchAgent paths at a temporary folder and fails any test that would run the real `launchctl`, so running tests does not restart an installed Clipsy.
+
+### Releasing
+
+Releases are automatic. On every push to `main`, the Release workflow runs [python-semantic-release](https://python-semantic-release.readthedocs.io/): `feat:` commits bump the minor version, `fix:` and `perf:` the patch version, and other types (`docs:`, `test:`, `ci:`, `chore:`, `build:`) do not release. A release updates `pyproject.toml`, `src/clipsy/__init__.py` and `CHANGELOG.md`, tags it, publishes to PyPI, and regenerates the Homebrew formula in [brencon/homebrew-clipsy](https://github.com/brencon/homebrew-clipsy) (download URL, checksum, Python version and every dependency) with `scripts/update_homebrew_formula.py`.
+
 ## Architecture
 
 ```
@@ -157,17 +183,19 @@ NSPasteboard → monitor.py → redact.py → storage.py (SQLite) → app.py (me
 ```
 
 - **`app.py`** — `rumps.App` subclass; renders the menu bar dropdown, handles clicks and search
+- **`lifecycle.py`**: Startup and shutdown logging, including who asked Clipsy to quit
 - **`monitor.py`** — Polls `NSPasteboard.changeCount()` every 0.5s; detects text, images, and file copies
 - **`storage.py`** — SQLite with FTS5 full-text search, SHA-256 deduplication, auto-purge
 - **`redact.py`** — Sensitive data detection and masking (API keys, passwords, SSN, credit cards, tokens)
 - **`config.py`** — Constants, paths, limits
 - **`models.py`** — `ClipboardEntry` dataclass, `ContentType` enum
-- **`utils.py`** — Hashing, text truncation, PNG dimension parsing, thumbnail generation
+- **`utils.py`**: Hashing, text truncation, PNG dimension parsing, thumbnail generation, auto-paste and the Accessibility permission check
 
 ### Dependencies
 
-- **`rumps`** — macOS menu bar app framework (brings `pyobjc-framework-Cocoa` transitively)
-- **`pyobjc-framework-Quartz`** — Keyboard event simulation for auto-paste
+- **`rumps`**: macOS menu bar app framework
+- **`pyobjc-framework-Cocoa`**: AppKit and Foundation (NSPasteboard, images, events)
+- **`pyobjc-framework-Quartz`**: Keyboard event simulation for auto-paste
 - **`sqlite3`** — Built into Python
 
 ## License

@@ -492,6 +492,81 @@ class TestPollClipboard:
         clipsy_app._poll_clipboard(None)
         clipsy_app._monitor.check_clipboard.assert_called_once()
 
+    def test_poll_ends_a_due_flash(self, clipsy_app):
+        clipsy_app._poll_clipboard(None)
+        clipsy_app._end_flash_if_due.assert_called_once()
+
+
+class TestFlash:
+    """Short confirmations next to the menu bar icon, in place of notifications."""
+
+    @pytest.fixture
+    def flash_app(self, clipsy_app):
+        from clipsy.app import APP_TITLE, ClipsyApp
+
+        clipsy_app.title = APP_TITLE
+        clipsy_app._flash_until = None
+        clipsy_app._flash = lambda text: ClipsyApp._flash(clipsy_app, text)
+        clipsy_app._end_flash_if_due = lambda: ClipsyApp._end_flash_if_due(clipsy_app)
+        return clipsy_app
+
+    @patch("clipsy.app.time.monotonic", return_value=100.0)
+    def test_flash_shows_text_next_to_icon(self, _mono, flash_app):
+        from clipsy.app import APP_TITLE
+        from clipsy.config import FLASH_SECONDS
+
+        flash_app._flash("Pinned")
+
+        assert flash_app.title == f"{APP_TITLE} Pinned"
+        assert flash_app._flash_until == 100.0 + FLASH_SECONDS
+
+    def test_icon_stays_until_flash_is_due(self, flash_app):
+        from clipsy.config import FLASH_SECONDS
+
+        with patch("clipsy.app.time.monotonic", return_value=100.0):
+            flash_app._flash("Copied")
+        with patch("clipsy.app.time.monotonic", return_value=100.0 + FLASH_SECONDS - 0.01):
+            flash_app._end_flash_if_due()
+
+        assert flash_app.title.endswith("Copied")
+
+    def test_icon_restored_when_flash_is_due(self, flash_app):
+        from clipsy.app import APP_TITLE
+        from clipsy.config import FLASH_SECONDS
+
+        with patch("clipsy.app.time.monotonic", return_value=100.0):
+            flash_app._flash("Copied")
+        with patch("clipsy.app.time.monotonic", return_value=100.0 + FLASH_SECONDS):
+            flash_app._end_flash_if_due()
+
+        assert flash_app.title == APP_TITLE
+        assert flash_app._flash_until is None
+
+    def test_no_flash_leaves_title_alone(self, flash_app):
+        flash_app.title = "unchanged"
+        flash_app._end_flash_if_due()
+        assert flash_app.title == "unchanged"
+
+    def test_new_flash_replaces_pending_one(self, flash_app):
+        from clipsy.app import APP_TITLE
+        from clipsy.config import FLASH_SECONDS
+
+        with patch("clipsy.app.time.monotonic", return_value=100.0):
+            flash_app._flash("Pinned")
+        with patch("clipsy.app.time.monotonic", return_value=101.0):
+            flash_app._flash("Unpinned")
+        with patch("clipsy.app.time.monotonic", return_value=100.0 + FLASH_SECONDS):
+            flash_app._end_flash_if_due()
+
+        assert flash_app.title == f"{APP_TITLE} Unpinned"
+
+    def test_app_no_longer_uses_notifications(self):
+        import inspect
+
+        import clipsy.app
+
+        assert "rumps.notification" not in inspect.getsource(clipsy.app)
+
 
 class TestOnClearPinned:
     """Test _on_clear_pinned method."""
@@ -581,7 +656,7 @@ class TestOnPinToggle:
 
         updated = clipsy_app._storage.get_entry(entry_id)
         assert updated.pinned is False
-        mock_rumps.notification.assert_called()
+        clipsy_app._flash.assert_called_once_with("Unpinned")
         clipsy_app._build_menu.assert_called_once()
 
     @patch("clipsy.app.rumps")
@@ -596,6 +671,7 @@ class TestOnPinToggle:
 
         updated = clipsy_app._storage.get_entry(entry_id)
         assert updated.pinned is True
+        clipsy_app._flash.assert_called_once_with("Pinned")
         clipsy_app._build_menu.assert_called_once()
 
     @patch("clipsy.app.rumps")
@@ -618,10 +694,7 @@ class TestOnPinToggle:
 
         clipsy_app._on_pin_toggle(entry)
 
-        # Should show notification about sensitive data
-        mock_rumps.notification.assert_called()
-        call_args = mock_rumps.notification.call_args
-        assert "sensitive" in call_args[0][2].lower()
+        clipsy_app._flash.assert_called_once_with("Not pinned: sensitive")
         clipsy_app._build_menu.assert_not_called()
 
     @patch("clipsy.app.rumps")
@@ -642,10 +715,7 @@ class TestOnPinToggle:
 
         clipsy_app._on_pin_toggle(entry)
 
-        # Should show notification about limit
-        mock_rumps.notification.assert_called()
-        call_args = mock_rumps.notification.call_args
-        assert str(MAX_PINNED_ENTRIES) in call_args[0][2]
+        clipsy_app._flash.assert_called_once_with(f"Pin limit: {MAX_PINNED_ENTRIES}")
         clipsy_app._build_menu.assert_not_called()
 
 
@@ -735,7 +805,7 @@ class TestOnEntryClick:
 
         mock_pasteboard.clearContents.assert_called()
         mock_pasteboard.setString_forType_.assert_called()
-        mock_rumps.notification.assert_called()
+        clipsy_app._flash.assert_called_once_with("Copied")
 
     @patch("clipsy.app.rumps")
     def test_image_entry_copies_to_clipboard(self, mock_rumps, clipsy_app, make_entry):
@@ -1191,10 +1261,10 @@ class TestAutoPaste:
 
         mock_timer_cls.assert_called_once_with(0.05, mock_sim_paste)
         mock_timer.start.assert_called_once()
-        mock_rumps.notification.assert_not_called()
+        clipsy_app._flash.assert_not_called()
 
     @patch("clipsy.app.rumps")
-    def test_auto_paste_disabled_shows_notification(self, mock_rumps, clipsy_app, make_entry):
+    def test_auto_paste_disabled_shows_copied(self, mock_rumps, clipsy_app, make_entry):
         clipsy_app._build_menu = MagicMock()
         clipsy_app._auto_paste = False
 
@@ -1225,7 +1295,7 @@ class TestAutoPaste:
         ):
             clipsy_app._on_entry_click(sender)
 
-        mock_rumps.notification.assert_called_once_with("Clipsy", "", "Copied to clipboard", sound=False)
+        clipsy_app._flash.assert_called_once_with("Copied")
 
 
 def _click_text_entry(clipsy_app, make_entry):
@@ -1282,15 +1352,11 @@ class TestAutoPasteAccessibility:
     @patch("clipsy.app.is_accessibility_trusted", return_value=False)
     @patch("clipsy.app.rumps")
     def test_click_without_permission_copies_and_says_so(self, mock_rumps, _mock_trusted, clipsy_app, make_entry):
-        from clipsy.app import NEEDS_ACCESSIBILITY
-
         clipsy_app._auto_paste = True
         mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
 
         mock_timer_cls.assert_not_called()
-        mock_rumps.notification.assert_called_once_with(
-            "Clipsy", "", f"Copied to clipboard (auto-paste {NEEDS_ACCESSIBILITY})", sound=False
-        )
+        clipsy_app._flash.assert_called_once_with("Copied only")
 
     @patch("clipsy.app.is_accessibility_trusted", return_value=None)
     @patch("clipsy.app.simulate_paste")
@@ -1302,7 +1368,7 @@ class TestAutoPasteAccessibility:
         mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
 
         mock_timer_cls.assert_called_once_with(0.05, mock_sim_paste)
-        mock_rumps.notification.assert_not_called()
+        clipsy_app._flash.assert_not_called()
 
     @pytest.mark.parametrize(
         ("auto_paste", "trusted", "level", "text"),

@@ -1,4 +1,5 @@
 import logging
+import time
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,7 +8,7 @@ from typing import Callable
 import rumps
 
 from clipsy import __version__
-from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, AUTO_PASTE, DB_PATH, IMAGE_DIR, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
+from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, AUTO_PASTE, DB_PATH, FLASH_SECONDS, IMAGE_DIR, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
 from clipsy.models import ClipboardEntry, ContentType
 from clipsy.monitor import ClipboardMonitor
 from clipsy.storage import StorageManager
@@ -15,6 +16,7 @@ from clipsy.utils import create_thumbnail, ensure_dirs, is_accessibility_trusted
 
 logger = logging.getLogger(__name__)
 
+APP_TITLE = "✂️"
 ENTRY_KEY_PREFIX = "clipsy_entry_"
 NEEDS_ACCESSIBILITY = "needs Accessibility permission"
 
@@ -35,7 +37,7 @@ class MenuItemSpec:
 
 class ClipsyApp(rumps.App):
     def __init__(self):
-        super().__init__("Clipsy", title="✂️", quit_button=None)
+        super().__init__("Clipsy", title=APP_TITLE, quit_button=None)
         self._init_app()
 
     def _init_app(self) -> None:
@@ -45,6 +47,7 @@ class ClipsyApp(rumps.App):
         self._monitor = ClipboardMonitor(self._storage, on_change=self._refresh_menu)
         self._entry_ids: dict[str, int] = {}
         self._auto_paste = AUTO_PASTE
+        self._flash_until: float | None = None
         self._log_auto_paste_permission()
         self._build_menu()
 
@@ -197,6 +200,17 @@ class ClipsyApp(rumps.App):
     @rumps.timer(POLL_INTERVAL)
     def _poll_clipboard(self, _sender) -> None:
         self._monitor.check_clipboard()
+        self._end_flash_if_due()
+
+    def _flash(self, text: str) -> None:
+        """Show a short confirmation next to the menu bar icon; the clipboard poll restores the icon."""
+        self.title = f"{APP_TITLE} {text}"
+        self._flash_until = time.monotonic() + FLASH_SECONDS
+
+    def _end_flash_if_due(self) -> None:
+        if self._flash_until is not None and time.monotonic() >= self._flash_until:
+            self._flash_until = None
+            self.title = APP_TITLE
 
     @rumps.timer(ACCESSIBILITY_CHECK_INTERVAL)
     def _recheck_accessibility(self, _sender) -> None:
@@ -273,9 +287,9 @@ class ClipsyApp(rumps.App):
                     threading.Timer(0.05, simulate_paste).start()
                 elif self._auto_paste:
                     logger.warning("Auto-paste skipped: Accessibility permission is missing")
-                    rumps.notification("Clipsy", "", f"Copied to clipboard (auto-paste {NEEDS_ACCESSIBILITY})", sound=False)
+                    self._flash("Copied only")
                 else:
-                    rumps.notification("Clipsy", "", "Copied to clipboard", sound=False)
+                    self._flash("Copied")
         except Exception:
             logger.exception("Error copying entry to clipboard")
 
@@ -283,18 +297,18 @@ class ClipsyApp(rumps.App):
         """Toggle pin status for an entry."""
         if entry.pinned:
             self._storage.toggle_pin(entry.id)
-            rumps.notification("Clipsy", "", "Unpinned", sound=False)
+            self._flash("Unpinned")
         else:
             if entry.is_sensitive:
-                rumps.notification("Clipsy", "", "Cannot pin sensitive data", sound=False)
+                self._flash("Not pinned: sensitive")
                 return
 
             if self._storage.count_pinned() >= MAX_PINNED_ENTRIES:
-                rumps.notification("Clipsy", "", f"Maximum {MAX_PINNED_ENTRIES} pinned items", sound=False)
+                self._flash(f"Pin limit: {MAX_PINNED_ENTRIES}")
                 return
 
             self._storage.toggle_pin(entry.id)
-            rumps.notification("Clipsy", "", "Pinned", sound=False)
+            self._flash("Pinned")
 
         self._refresh_menu()
 

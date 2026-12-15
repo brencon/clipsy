@@ -227,7 +227,7 @@ class TestRunApp:
     @patch("clipsy.__main__.logging.FileHandler")
     @patch("clipsy.__main__.logging.basicConfig")
     @patch("clipsy.__main__.ensure_dirs")
-    def test_run_app_logs_startup_and_installs_termination_logger_before_run(
+    def test_run_app_logs_startup_and_installs_termination_loggers_before_run(
         self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class, mock_lifecycle
     ):
         from clipsy.__main__ import run_app
@@ -235,13 +235,14 @@ class TestRunApp:
         calls = []
         mock_lifecycle.log_startup.side_effect = lambda: calls.append("startup")
         mock_lifecycle.install_termination_logger.side_effect = lambda: calls.append("observer")
+        mock_lifecycle.install_signal_logger.side_effect = lambda: calls.append("signal")
         mock_app = MagicMock()
         mock_app.run.side_effect = lambda: calls.append("run")
         mock_app_class.return_value = mock_app
 
         run_app()
 
-        assert calls == ["startup", "observer", "run"]
+        assert calls == ["startup", "observer", "signal", "run"]
 
 
 class TestModuleEntryPoint:

@@ -120,6 +120,38 @@ class TestLogTermination:
         handler.flush.assert_called()
 
 
+class TestSignalLogger:
+    def test_install_handles_sigterm(self):
+        import signal
+
+        with patch.object(lifecycle.signal, "signal") as mock_signal:
+            lifecycle.install_signal_logger()
+        mock_signal.assert_called_once_with(signal.SIGTERM, lifecycle._on_terminating_signal)
+
+    def test_sigterm_is_logged_flushed_then_redelivered(self, caplog):
+        import signal
+
+        order = []
+        handler = MagicMock()
+        handler.level = logging.NOTSET
+        handler.flush.side_effect = lambda: order.append("flush")
+        root = logging.getLogger()
+        root.addHandler(handler)
+        try:
+            with patch.object(lifecycle.signal, "signal", side_effect=lambda *a: order.append(("signal", *a))), patch.object(
+                lifecycle.os, "kill", side_effect=lambda *a: order.append(("kill", *a))
+            ), caplog.at_level(logging.INFO, logger="clipsy.lifecycle"):
+                lifecycle._on_terminating_signal(signal.SIGTERM, None)
+        finally:
+            root.removeHandler(handler)
+
+        message = caplog.records[-1].getMessage()
+        assert message.startswith("Clipsy terminating (pid ")
+        assert message.endswith("): signal SIGTERM")
+        pid = lifecycle.os.getpid()
+        assert order == ["flush", ("signal", signal.SIGTERM, signal.SIG_DFL), ("kill", pid, signal.SIGTERM)]
+
+
 class TestInstallTerminationLogger:
     def test_registers_observer_for_will_terminate(self):
         center = MagicMock()

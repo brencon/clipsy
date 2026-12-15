@@ -3,11 +3,14 @@
 NSApplication.terminate_ ends the process with exit(0) directly, so Python
 atexit handlers never run and a quit sent from outside the app (an Apple
 Event, logout, another app) would otherwise leave no trace in the log.
+A signal (launchd stopping the LaunchAgent, kill) bypasses NSApplication
+entirely, so SIGTERM gets its own handler.
 """
 
 import logging
 import os
 import platform
+import signal
 import sys
 
 from Foundation import NSObject
@@ -71,10 +74,27 @@ def describe_quit_sender() -> str:
         return "unknown"
 
 
-def log_termination() -> None:
-    logger.info("Clipsy terminating (pid %d): %s", os.getpid(), describe_quit_sender())
+def _flush_log_handlers() -> None:
     for handler in logging.getLogger().handlers:
         handler.flush()
+
+
+def log_termination() -> None:
+    logger.info("Clipsy terminating (pid %d): %s", os.getpid(), describe_quit_sender())
+    _flush_log_handlers()
+
+
+def _on_terminating_signal(signum, _frame) -> None:
+    """Log the signal, then die from it exactly as without this handler."""
+    logger.info("Clipsy terminating (pid %d): signal %s", os.getpid(), signal.Signals(signum).name)
+    _flush_log_handlers()
+    signal.signal(signum, signal.SIG_DFL)
+    os.kill(os.getpid(), signum)
+
+
+def install_signal_logger() -> None:
+    """Log a line when launchd or kill stops Clipsy with SIGTERM."""
+    signal.signal(signal.SIGTERM, _on_terminating_signal)
 
 
 def install_termination_logger() -> bool:

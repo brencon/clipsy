@@ -11,8 +11,8 @@ PYTHON_FORMULA="${CLIPSY_PYTHON_FORMULA:-python@3.14}"
 RESOURCES=(pyobjc-core pyobjc-framework-Cocoa pyobjc-framework-Quartz rumps)
 
 fail=0
-ok()  { echo "  ok    $1"; }
-bad() { echo "  FAIL  $1"; fail=1; }
+ok()  { echo "  ok    $1" || true; }
+bad() { echo "  FAIL  $1" || true; fail=1; }
 api() { local out; for _ in 1 2 3; do out=$(gh api "$@" 2>/dev/null) && { printf '%s\n' "$out"; return 0; }; sleep 3; done; return 1; }
 raw() { api -H "Accept: application/vnd.github.raw" "repos/$1/contents/$2"; }
 

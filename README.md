@@ -62,6 +62,15 @@ python3 -m venv .venv
 .venv/bin/clipsy
 ```
 
+### Upgrading
+
+```bash
+brew update && brew upgrade clipsy   # Homebrew
+pipx upgrade clipsy                  # pipx
+```
+
+An upgrade replaces Clipsy's files but does not stop the copy that is already running. Choose **Quit** from the Clipsy menu afterwards: the login item starts the new version within a few seconds. Your history and settings carry over. So does Accessibility permission, unless the upgrade also updated Python (`brew upgrade` can update `python@3.x` with Clipsy); then re-grant it as described under [Auto-Paste](#auto-paste).
+
 ## Usage
 
 After running `clipsy`, the app installs as a background service and starts automatically on login. A scissors icon (✂️) appears in your menu bar.

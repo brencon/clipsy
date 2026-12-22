@@ -2,6 +2,63 @@
 
 <!-- version list -->
 
+## v1.10.1 (2026-12-22)
+
+### Bug Fixes
+
+- Log startup, shutdown and quit sender; stop duplicate log lines
+  ([`5b2f28c`](https://github.com/brencon/clipsy/commit/5b2f28cd3ae9687ae8c869eb479cdbb5126be428))
+
+### Build System
+
+- Declare pyobjc-framework-Cocoa, SPDX license, Python 3.14 classifier
+  ([`bcf2da4`](https://github.com/brencon/clipsy/commit/bcf2da453d377acdcd4448036d508b66b3e4b522))
+
+### Chores
+
+- Remove project-template leftovers
+  ([`bd34fcd`](https://github.com/brencon/clipsy/commit/bd34fcd1fcf1081639c66a0b1efd2e6a40c20baa))
+
+- Remove the unused Claude Code review workflow example
+  ([`3b92329`](https://github.com/brencon/clipsy/commit/3b92329fd2b2931c0746606bd0e5eddbdf3171cc))
+
+### Continuous Integration
+
+- Bump actions/checkout and codecov-action to v7
+  ([`fbc8a95`](https://github.com/brencon/clipsy/commit/fbc8a95737858f1d3329213e434723818813100b))
+
+- Detect a new release from semantic-release, not pyproject.toml edits
+  ([`34ddef8`](https://github.com/brencon/clipsy/commit/34ddef820206c04dd1d0efd18c63d3dd551e9980))
+
+- Regenerate Homebrew formula resources on release
+  ([`6b15712`](https://github.com/brencon/clipsy/commit/6b1571228323d550761705b86d1472a2557f8d01))
+
+- Test on Python 3.10 through 3.14
+  ([`240965f`](https://github.com/brencon/clipsy/commit/240965fc224d33d6f5a079e7f0749842919827d6))
+
+- Treat warnings as errors in the test suite
+  ([`d36b376`](https://github.com/brencon/clipsy/commit/d36b37648ae2e71fb6596a396a54930de668ae7a))
+
+- Use actions/checkout@v7 in the update-homebrew job
+  ([`3713f19`](https://github.com/brencon/clipsy/commit/3713f19e7101c71b735e558e52f2503012808112))
+
+### Documentation
+
+- Generate CHANGELOG.md from releases and keep it updated
+  ([`0d45ebd`](https://github.com/brencon/clipsy/commit/0d45ebd76038ae0a541d91275b1f9402d1d0fdbe))
+
+- Refresh CLAUDE.md for current layout, dev run and release flow
+  ([`656c230`](https://github.com/brencon/clipsy/commit/656c230edc785607b327e7389555a48d3b9c521d))
+
+### Testing
+
+- Restore StorageManager.close after the quit test
+  ([`39134c0`](https://github.com/brencon/clipsy/commit/39134c0fa4e13e11189ebfe06d6c7a2333dbeeb6))
+
+- Stop the suite from touching the real LaunchAgent
+  ([`56b063d`](https://github.com/brencon/clipsy/commit/56b063de226229f955fff1d69c218157a16ab848))
+
+
 ## v1.10.0 (2026-02-09)
 
 ### Chores

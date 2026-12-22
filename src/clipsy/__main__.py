@@ -149,6 +149,7 @@ def run_app():
 
     app = ClipsyApp()
     lifecycle.install_termination_logger()
+    lifecycle.install_signal_logger()
     app.run()
 
 

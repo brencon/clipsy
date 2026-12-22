@@ -139,6 +139,7 @@ class TestResolve:
         cmd = run.call_args[0][0]
         assert cmd[:3] == [sys.executable, "-m", "pip"]
         assert "--dry-run" in cmd and "--report" in cmd and cmd[-1] == "clipsy==1.10.1"
+        assert "--no-cache-dir" in cmd
 
     def test_retries_until_the_release_is_in_the_index(self, capsys):
         report = {"install": [{"metadata": {"name": "clipsy", "version": "1.10.4"}}]}
@@ -165,7 +166,7 @@ class TestResolve:
         assert "No matching distribution" in capsys.readouterr().err
 
     def test_default_delays_wait_long_enough(self):
-        assert sum(uhf.RESOLVE_DELAYS) >= 120
+        assert sum(uhf.RESOLVE_DELAYS) > 600
 
 
 class TestMain:

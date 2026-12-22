@@ -19,8 +19,9 @@ import urllib.request
 
 PYPI_JSON = "https://pypi.org/pypi/{name}/{version}/json"
 NOT_RESOURCES = {"clipsy", "pip", "setuptools", "wheel"}
-# Right after an upload, pip's index can lag the JSON API by a minute or so.
-RESOLVE_DELAYS = (10, 20, 30, 60, 60)
+# Right after an upload, pip's index page can lag the JSON API. PyPI serves
+# that page with max-age=600, so keep trying for a little over ten minutes.
+RESOLVE_DELAYS = (10, 20, 30, 60, 60, 120, 120, 120, 120)
 
 TOP_URL = re.compile(r'^  url "[^"]+"$', re.MULTILINE)
 TOP_SHA = re.compile(r'^  sha256 "[0-9a-f]{64}"$', re.MULTILINE)
@@ -43,12 +44,13 @@ def resolve(requirement: str, delays: tuple[int, ...] = RESOLVE_DELAYS) -> list[
     """Resolve the full dependency set for ``requirement`` with pip, without installing.
 
     Retries after each delay in ``delays`` because a release just uploaded to
-    PyPI may not be in pip's index yet. pip's error output is printed on every
-    failure so the workflow log shows why.
+    PyPI may not be in pip's index yet. ``--no-cache-dir`` makes every attempt
+    fetch the index again instead of reusing the first, stale copy. pip's
+    error output is printed on every failure so the workflow log shows why.
     """
     cmd = [
         sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
-        "--quiet", "--report", "-", requirement,
+        "--quiet", "--no-cache-dir", "--report", "-", requirement,
     ]
     for attempt, delay in enumerate((*delays, None), start=1):
         result = subprocess.run(cmd, capture_output=True, text=True)

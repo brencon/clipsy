@@ -200,7 +200,7 @@ class TestRunApp:
 
 
 class TestModuleEntryPoint:
-    def test_module_entry_point(self):
+    def test_module_entry_point(self, capsys):
         import importlib.util
         import sys
         from pathlib import Path
@@ -210,14 +210,36 @@ class TestModuleEntryPoint:
         spec = importlib.util.spec_from_file_location("__main__", main_file)
         module = importlib.util.module_from_spec(spec)
 
-        with patch("sys.argv", ["clipsy"]):
-            with patch.object(module, "install_launchagent", return_value=0, create=True):
-                old_modules = sys.modules.copy()
-                try:
-                    sys.modules["__main__"] = module
+        # --help exits inside argparse, so running the module as __main__ has no side
+        # effects; any patch set on `module` before exec_module would be overwritten.
+        with patch("sys.argv", ["clipsy", "--help"]):
+            old_modules = sys.modules.copy()
+            try:
+                sys.modules["__main__"] = module
+                with pytest.raises(SystemExit) as exc:
                     spec.loader.exec_module(module)
-                except SystemExit as e:
-                    assert e.code == 0
-                finally:
-                    sys.modules.clear()
-                    sys.modules.update(old_modules)
+            finally:
+                sys.modules.clear()
+                sys.modules.update(old_modules)
+
+        assert exc.value.code == 0
+        assert "Clipboard history manager for macOS" in capsys.readouterr().out
+
+
+class TestLaunchAgentGuard:
+    def test_real_launchctl_is_blocked(self):
+        import subprocess
+
+        with pytest.raises(AssertionError, match="real launchctl"):
+            subprocess.run(["launchctl", "list"])
+
+    def test_other_commands_still_run(self):
+        import subprocess
+
+        assert subprocess.run(["true"]).returncode == 0
+
+    def test_launchagent_paths_point_at_tmp(self, tmp_path):
+        import clipsy.__main__ as cli
+
+        assert cli.PLIST_PATH.is_relative_to(tmp_path)
+        assert cli.LAUNCHAGENT_DIR.is_relative_to(tmp_path)

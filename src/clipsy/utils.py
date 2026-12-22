@@ -4,6 +4,8 @@ from pathlib import Path
 
 from clipsy.config import DATA_DIR, IMAGE_DIR
 
+APPLICATION_SERVICES = "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+
 
 def compute_hash(data: str | bytes) -> str:
     if isinstance(data, str):
@@ -92,3 +94,18 @@ def simulate_paste() -> bool:
         return True
     except Exception:
         return False
+
+
+def is_accessibility_trusted() -> bool | None:
+    """Whether this process may post keyboard events; None if it cannot be determined.
+
+    Without Accessibility permission macOS drops the simulated Cmd+V silently.
+    """
+    try:
+        import ctypes
+
+        lib = ctypes.cdll.LoadLibrary(APPLICATION_SERVICES)
+        lib.AXIsProcessTrusted.restype = ctypes.c_bool
+        return bool(lib.AXIsProcessTrusted())
+    except Exception:
+        return None

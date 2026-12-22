@@ -159,13 +159,14 @@ class TestCLIParsing:
 
 
 class TestRunApp:
+    @patch("clipsy.__main__.lifecycle")
     @patch("clipsy.app.ClipsyApp")
     @patch("clipsy.__main__.logging.StreamHandler")
     @patch("clipsy.__main__.logging.FileHandler")
     @patch("clipsy.__main__.logging.basicConfig")
     @patch("clipsy.__main__.ensure_dirs")
     def test_run_app_initializes_and_runs(
-        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class
+        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class, mock_lifecycle
     ):
         from clipsy.__main__ import run_app
 
@@ -179,17 +180,19 @@ class TestRunApp:
         mock_app_class.assert_called_once()
         mock_app.run.assert_called_once()
 
+    @patch("clipsy.__main__.lifecycle")
     @patch("clipsy.app.ClipsyApp")
     @patch("clipsy.__main__.logging.StreamHandler")
     @patch("clipsy.__main__.logging.FileHandler")
     @patch("clipsy.__main__.logging.basicConfig")
     @patch("clipsy.__main__.ensure_dirs")
     def test_run_app_configures_logging(
-        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class
+        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class, mock_lifecycle
     ):
         from clipsy.__main__ import run_app
 
         mock_app_class.return_value = MagicMock()
+        mock_lifecycle.stderr_is_file.return_value = False
 
         run_app()
 
@@ -197,6 +200,48 @@ class TestRunApp:
         assert call_kwargs["level"] == 20  # logging.INFO
         assert "%(asctime)s" in call_kwargs["format"]
         assert len(call_kwargs["handlers"]) == 2
+
+    @patch("clipsy.__main__.lifecycle")
+    @patch("clipsy.app.ClipsyApp")
+    @patch("clipsy.__main__.logging.StreamHandler")
+    @patch("clipsy.__main__.logging.FileHandler")
+    @patch("clipsy.__main__.logging.basicConfig")
+    @patch("clipsy.__main__.ensure_dirs")
+    def test_run_app_skips_stderr_handler_when_stderr_is_log_file(
+        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class, mock_lifecycle
+    ):
+        from clipsy.__main__ import run_app
+
+        mock_app_class.return_value = MagicMock()
+        mock_lifecycle.stderr_is_file.return_value = True
+
+        run_app()
+
+        handlers = mock_logging.call_args[1]["handlers"]
+        assert handlers == [mock_file_handler.return_value]
+        mock_stream_handler.assert_not_called()
+
+    @patch("clipsy.__main__.lifecycle")
+    @patch("clipsy.app.ClipsyApp")
+    @patch("clipsy.__main__.logging.StreamHandler")
+    @patch("clipsy.__main__.logging.FileHandler")
+    @patch("clipsy.__main__.logging.basicConfig")
+    @patch("clipsy.__main__.ensure_dirs")
+    def test_run_app_logs_startup_and_installs_termination_logger_before_run(
+        self, mock_dirs, mock_logging, mock_file_handler, mock_stream_handler, mock_app_class, mock_lifecycle
+    ):
+        from clipsy.__main__ import run_app
+
+        calls = []
+        mock_lifecycle.log_startup.side_effect = lambda: calls.append("startup")
+        mock_lifecycle.install_termination_logger.side_effect = lambda: calls.append("observer")
+        mock_app = MagicMock()
+        mock_app.run.side_effect = lambda: calls.append("run")
+        mock_app_class.return_value = mock_app
+
+        run_app()
+
+        assert calls == ["startup", "observer", "run"]
 
 
 class TestModuleEntryPoint:

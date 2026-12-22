@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.10.4 (2026-12-22)
+
+### Bug Fixes
+
+- Pick up Accessibility permission changes while running
+  ([`21274c5`](https://github.com/brencon/clipsy/commit/21274c5831b1e942f644d3453a1990405b4c5280))
+
+### Continuous Integration
+
+- Retry the formula's pip resolve while PyPI's index catches up
+  ([`07f4aa0`](https://github.com/brencon/clipsy/commit/07f4aa09df12329c01f2656cf8ac172a77280ff8))
+
+
 ## v1.10.3 (2026-12-22)
 
 ### Bug Fixes

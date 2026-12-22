@@ -133,12 +133,39 @@ class TestResolve:
     def test_parses_pip_report(self):
         report = {"install": [{"metadata": {"name": "clipsy", "version": "1.10.1"}},
                               {"metadata": {"name": "rumps", "version": "0.4.0"}}]}
-        with patch("subprocess.run", return_value=MagicMock(stdout=json.dumps(report))) as run:
+        with patch("subprocess.run", return_value=MagicMock(returncode=0, stdout=json.dumps(report))) as run:
             assert uhf.resolve("clipsy==1.10.1") == [("clipsy", "1.10.1"), ("rumps", "0.4.0")]
 
         cmd = run.call_args[0][0]
         assert cmd[:3] == [sys.executable, "-m", "pip"]
         assert "--dry-run" in cmd and "--report" in cmd and cmd[-1] == "clipsy==1.10.1"
+
+    def test_retries_until_the_release_is_in_the_index(self, capsys):
+        report = {"install": [{"metadata": {"name": "clipsy", "version": "1.10.4"}}]}
+        missing = MagicMock(returncode=1, stdout="", stderr="ERROR: No matching distribution found for clipsy==1.10.4")
+        found = MagicMock(returncode=0, stdout=json.dumps(report), stderr="")
+        with patch("subprocess.run", side_effect=[missing, missing, found]) as run, \
+                patch.object(uhf.time, "sleep") as sleep:
+            assert uhf.resolve("clipsy==1.10.4", delays=(10, 20, 30)) == [("clipsy", "1.10.4")]
+
+        assert run.call_count == 3
+        assert [c.args[0] for c in sleep.call_args_list] == [10, 20]
+        err = capsys.readouterr().err
+        assert "No matching distribution found" in err and "attempt 2" in err
+
+    def test_gives_up_after_the_last_delay(self, capsys):
+        missing = MagicMock(returncode=1, stdout="", stderr="ERROR: No matching distribution")
+        with patch("subprocess.run", return_value=missing) as run, \
+                patch.object(uhf.time, "sleep") as sleep, \
+                pytest.raises(SystemExit, match="after 3 attempts"):
+            uhf.resolve("clipsy==9.9.9", delays=(1, 2))
+
+        assert run.call_count == 3
+        assert sleep.call_count == 2
+        assert "No matching distribution" in capsys.readouterr().err
+
+    def test_default_delays_wait_long_enough(self):
+        assert sum(uhf.RESOLVE_DELAYS) >= 120
 
 
 class TestMain:

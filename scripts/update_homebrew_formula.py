@@ -14,10 +14,13 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 
 PYPI_JSON = "https://pypi.org/pypi/{name}/{version}/json"
 NOT_RESOURCES = {"clipsy", "pip", "setuptools", "wheel"}
+# Right after an upload, pip's index can lag the JSON API by a minute or so.
+RESOLVE_DELAYS = (10, 20, 30, 60, 60)
 
 TOP_URL = re.compile(r'^  url "[^"]+"$', re.MULTILINE)
 TOP_SHA = re.compile(r'^  sha256 "[0-9a-f]{64}"$', re.MULTILINE)
@@ -36,21 +39,29 @@ def fetch_sdist(name: str, version: str) -> tuple[str, str, str]:
     return data["info"]["name"], sdists[0]["url"], sdists[0]["digests"]["sha256"]
 
 
-def resolve(requirement: str) -> list[tuple[str, str]]:
-    """Resolve the full dependency set for ``requirement`` with pip, without installing."""
-    report = subprocess.run(
-        [
-            sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
-            "--quiet", "--report", "-", requirement,
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    return [
-        (item["metadata"]["name"], item["metadata"]["version"])
-        for item in json.loads(report)["install"]
+def resolve(requirement: str, delays: tuple[int, ...] = RESOLVE_DELAYS) -> list[tuple[str, str]]:
+    """Resolve the full dependency set for ``requirement`` with pip, without installing.
+
+    Retries after each delay in ``delays`` because a release just uploaded to
+    PyPI may not be in pip's index yet. pip's error output is printed on every
+    failure so the workflow log shows why.
+    """
+    cmd = [
+        sys.executable, "-m", "pip", "install", "--dry-run", "--ignore-installed",
+        "--quiet", "--report", "-", requirement,
     ]
+    for attempt, delay in enumerate((*delays, None), start=1):
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode == 0:
+            return [
+                (item["metadata"]["name"], item["metadata"]["version"])
+                for item in json.loads(result.stdout)["install"]
+            ]
+        print(f"pip could not resolve {requirement} (attempt {attempt}):\n{result.stderr.strip()}", file=sys.stderr)
+        if delay is None:
+            raise SystemExit(f"gave up resolving {requirement} after {attempt} attempts")
+        print(f"retrying in {delay} s", file=sys.stderr)
+        time.sleep(delay)
 
 
 def render_resources(resources: list[tuple[str, str, str]]) -> str:

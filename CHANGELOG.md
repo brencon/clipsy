@@ -1,136 +1,274 @@
-# Changelog
+# CHANGELOG
 
-All notable changes to this project will be documented in this file.
+<!-- version list -->
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## v1.10.0 (2026-02-09)
 
-## [Unreleased]
+### Chores
 
-## [1.4.0] - 2025-12-16
+- Add codecov.yml configuration
+  ([`171db8e`](https://github.com/brencon/clipsy/commit/171db8e179392570a5acee32169b6860ba328646))
 
-### Added
-- **PDF Semantic Decomposition Tool** - Transform large PDFs into organized markdown knowledge bases
-  - `scripts/pdf-parser/` - Core parsing tool with three-phase processing:
-    1. Chunk Extraction - Splits PDFs into ~2000 token chunks, extracts images
-    2. Semantic Analysis - LLM reads chunks sequentially, proposes folder/file structure
-    3. Content Organization - LLM writes organized markdown with images
-  - `/parse-pdf` slash command for easy invocation
-  - Support for Anthropic and OpenAI providers
-  - Automatic semantic organization by topic
-  - Image extraction with markdown embedding
-  - Table extraction as markdown tables
-  - Source PDF metadata in output files
-- Updated `docs/references/.gitkeep` with PDF parsing instructions
-- PDF parser troubleshooting in `docs/GETTING_STARTED.md`
+- Add dependabot.yml configuration
+  ([`b54482c`](https://github.com/brencon/clipsy/commit/b54482ca5673fc36d479f0239d8ae5dbb58027ac))
 
-## [1.3.0] - 2025-12-16
+- Trigger release workflow
+  ([`a6f6871`](https://github.com/brencon/clipsy/commit/a6f6871baf30a78411e4b3983fd1a1480eb4abc6))
 
-### Added
-- **Agentic Solutions Documentation** - Comprehensive guide for building AI agents
-  - `docs/AGENTIC_GUIDE.md` - Patterns for sub-agents, skills, long-running agents
-  - `docs/AGENT_SDK_QUICKSTART.md` - Getting started with Claude Agent SDK
-  - `/agent-plan` command for designing agentic workflows
-  - `scripts/agent-examples/` - Working autonomous task agent example
-  - `examples/agentic-claude-md/` - CLAUDE.md template optimized for agents
-- Based on Anthropic's official patterns:
-  - [Effective Harnesses for Long-Running Agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
-  - [Claude Agent SDK](https://docs.anthropic.com/en/docs/claude-code/sdk)
-  - [Autonomous Coding Quickstart](https://github.com/anthropics/claude-quickstarts/tree/main/autonomous-coding)
+- **deps**: Bump actions/checkout from 4 to 6
+  ([`9773ccb`](https://github.com/brencon/clipsy/commit/9773ccbe205d8171da45e650983c0bad005ebf6b))
 
-## [1.2.0] - 2025-12-16
+- **deps**: Bump actions/setup-python from 5 to 6
+  ([`3e826ff`](https://github.com/brencon/clipsy/commit/3e826fffd36c15ded2352c86a867d767fcc8ea20))
 
-### Added
-- Interactive initialization scripts (`init-project.sh`, `init-project.ps1`) for guided project setup
-- `/health` command for diagnosing project configuration
-- Example CLAUDE.md templates for common tech stacks:
-  - TypeScript + React (frontend)
-  - Python + FastAPI (backend)
-  - Node.js + Express (backend)
-- Test example files for TypeScript, Python, and JavaScript
-- Expanded troubleshooting section with 14 common issues and solutions
-- Performance expectations section in LLM Council guide (timing, optimization)
-- This CHANGELOG file
+### Features
 
-### Fixed
-- Orphaned documentation references in CLAUDE.md (api.md, schema.md)
-- Clarified settings.local.json purpose (gitignored, auto-populated)
+- **auto-paste**: Simulate Cmd+V after copying from menu
+  ([`78b6f2b`](https://github.com/brencon/clipsy/commit/78b6f2be912c46ee7bd5d17ffdfa2bd60c97578e))
 
-## [1.1.0] - 2025-12-15
+### Testing
 
-### Added
-- **LLM Council** - Multi-model advisory board for decision-making
-  - BYOK (Bring Your Own Keys) architecture
-  - Support for Anthropic, OpenAI, Google AI, and xAI providers
-  - Three-stage deliberation: responses, peer review, chairman synthesis
-  - Three consultation modes: `quick`, `full`, `vote`
-  - Cost optimization with configurable fast model overrides
-- `/council` slash command for consulting the council
-- `/council-config` slash command for checking configuration
-- Comprehensive LLM Council documentation (`docs/LLM_COUNCIL_GUIDE.md`)
-- Environment variable examples for all providers (`.env.example`)
+- Achieve 100% coverage for app.py
+  ([`07e4693`](https://github.com/brencon/clipsy/commit/07e4693d77260a6fceeaffdc446ba1d9015d19dc))
 
-## [1.0.0] - 2025-12-14
+- Increase app.py coverage from 16% to 81%
+  ([`347256e`](https://github.com/brencon/clipsy/commit/347256e55fffa01cb4ae500f91dc365358ec9884))
 
-### Added
-- Initial Claude Code project template
-- Core slash commands:
-  - `/brainstorm` - Explore options before committing to an approach
-  - `/plan` - Create implementation plan before coding
-  - `/debug` - Systematic issue investigation
-  - `/review` - Code review with checklist
-  - `/test` - Generate comprehensive tests
-  - `/refactor` - Safe, test-verified refactoring
-  - `/commit` - Create well-structured commits
-- CLAUDE.md template with comprehensive sections
-- Best practices documentation (`docs/BEST_PRACTICES.md`)
-- Getting started guide (`docs/GETTING_STARTED.md`)
-- UI design guide (`docs/UI_DESIGN_GUIDE.md`)
-- Skills guide for building digital employees (`docs/SKILLS_GUIDE.md`)
-- Settings configuration with hooks examples
-- GitHub Actions workflow example for PR reviews
-- Comprehensive .gitignore
 
----
+## v1.9.1 (2026-02-05)
 
-## Upgrade Guide
+### Bug Fixes
 
-### From 1.0.0 to 1.1.0
+- **test**: Mock FileHandler and StreamHandler in TestRunApp
+  ([`843d6ea`](https://github.com/brencon/clipsy/commit/843d6eafb2face7d393e7765ee7915552157954b))
 
-No breaking changes. To use the new LLM Council feature:
+### Documentation
 
-1. Copy `scripts/llm-council/config.example.yaml` to `config.yaml`
-2. Set API keys in `.env` (at least 2 providers required)
-3. Install dependencies: `pip install -r scripts/llm-council/requirements.txt`
-4. Use `/council <question>` to consult the council
+- Add Clear Pinned option to menu diagram
+  ([`8c2dbad`](https://github.com/brencon/clipsy/commit/8c2dbadb744a644cb6b219c64af40f16e6a57a76))
 
-### From 1.1.0 to 1.2.0
+### Testing
 
-No breaking changes. New features are additive:
+- Achieve 100% coverage for __main__.py
+  ([`1227eb2`](https://github.com/brencon/clipsy/commit/1227eb23659e49030a09d5649567057f91e72fee))
 
-- Run `./init-project.sh` (or `.ps1` on Windows) for guided setup
-- Use `/health` to check your configuration
-- Check `examples/` for tech stack-specific CLAUDE.md templates
 
-### From 1.2.0 to 1.3.0
+## v1.9.0 (2026-02-05)
 
-No breaking changes. New agentic documentation is additive:
+### Continuous Integration
 
-- Read `docs/AGENTIC_GUIDE.md` for building AI agents
-- Use `/agent-plan` to design agentic workflows
-- See `scripts/agent-examples/` for working code
+- Auto-update Homebrew formula on release, add monitor coverage tests
+  ([`c1a7098`](https://github.com/brencon/clipsy/commit/c1a7098dc4db546b2577c9b296c11d37d828341f))
 
-### From 1.3.0 to 1.4.0
+### Documentation
 
-No breaking changes. New PDF parsing feature is additive:
+- Document RTF preservation and configurable menu size in README
+  ([`e3e4a83`](https://github.com/brencon/clipsy/commit/e3e4a830ca357b593cf508dad5fd253e681f2f31))
 
-1. Install dependencies: `pip install -r scripts/pdf-parser/requirements.txt`
-2. Set `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` in `.env`
-3. Use `/parse-pdf <path>` to transform large PDFs into organized markdown
+### Features
 
-[Unreleased]: https://github.com/brencon/claude-code-project-template/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/brencon/claude-code-project-template/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/brencon/claude-code-project-template/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/brencon/claude-code-project-template/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/brencon/claude-code-project-template/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/brencon/claude-code-project-template/releases/tag/v1.0.0
+- Add Clear Pinned option to pinned submenu
+  ([`c66dee9`](https://github.com/brencon/clipsy/commit/c66dee98cba13aad1d17d9a742e1c5155391482c))
+
+- Add pinned entries with submenu UI
+  ([`85e3bcc`](https://github.com/brencon/clipsy/commit/85e3bcc4721a07db61659ffa08c8f66a39854066))
+
+### Testing
+
+- Bring utils.py to 100% code coverage
+  ([`eccb8bb`](https://github.com/brencon/clipsy/commit/eccb8bb1074339afbd4865b6a51dd0e55d1cb095))
+
+
+## v1.8.0 (2026-02-05)
+
+### Documentation
+
+- Add Homebrew tap install option to README
+  ([`952066d`](https://github.com/brencon/clipsy/commit/952066dc769795fe6a7a0affb407638fe89b56db))
+
+### Features
+
+- Preserve RTF/HTML formatting and configurable menu size
+  ([`64a03b6`](https://github.com/brencon/clipsy/commit/64a03b6dd763ff66b3594f9e87ba05747aeee2af))
+
+### Refactoring
+
+- DRY file cleanup, split monitor methods, add CLI tests
+  ([`d8cc5cb`](https://github.com/brencon/clipsy/commit/d8cc5cb57558c3efb5bdd0b4312e71e79e92b1ed))
+
+
+## v1.7.1 (2026-02-05)
+
+### Bug Fixes
+
+- LaunchAgent should run 'clipsy run' not 'clipsy'
+  ([`f8c3fd1`](https://github.com/brencon/clipsy/commit/f8c3fd1202b933c4648893a95b22f0a9291b3b44))
+
+
+## v1.7.0 (2026-02-05)
+
+### Features
+
+- Make clipsy default to install mode
+  ([`6590007`](https://github.com/brencon/clipsy/commit/6590007eebdc00f6565878e908985a27d6785d42))
+
+
+## v1.6.0 (2026-02-05)
+
+### Features
+
+- Add install/uninstall/status CLI commands
+  ([`1f386d9`](https://github.com/brencon/clipsy/commit/1f386d96187367e12f4c77902e2d564aae186aab))
+
+
+## v1.5.0 (2026-02-05)
+
+### Code Style
+
+- Add separator above Support Clipsy menu item
+  ([`174c037`](https://github.com/brencon/clipsy/commit/174c0377eeace7db195cc85c81091853730f124e))
+
+### Documentation
+
+- Clarify /refactor scope - no new tests, structure only
+  ([`55b30db`](https://github.com/brencon/clipsy/commit/55b30db553b2c5311f4b49de627d2aced7b5ec68))
+
+- Fix /refactor to include test coverage improvement
+  ([`df31515`](https://github.com/brencon/clipsy/commit/df31515424dcc54c8fa1a2b4e3b5b081aadae75b))
+
+### Features
+
+- Add PyPI publishing support
+  ([`b5aecb0`](https://github.com/brencon/clipsy/commit/b5aecb04f7d44710dac1a63496eb2e3c786442e2))
+
+### Refactoring
+
+- Extract duplicate menu item creation, move imports to top
+  ([`1e69200`](https://github.com/brencon/clipsy/commit/1e692003a2c3e61ed12aa799c7034da621c37972))
+
+### Testing
+
+- Improve coverage for monitor.py and redact.py
+  ([`40f6c4b`](https://github.com/brencon/clipsy/commit/40f6c4bc01f8c872080fefa549f67c84899e9602))
+
+
+## v1.4.0 (2026-02-05)
+
+### Documentation
+
+- Add sensitive data masking feature to README
+  ([`f28b857`](https://github.com/brencon/clipsy/commit/f28b857141c1d43b9407e9d58623040e6b3adf40))
+
+### Features
+
+- Add Support Clipsy menu item linking to GitHub Sponsors
+  ([`f374abe`](https://github.com/brencon/clipsy/commit/f374abef4f855a7e70aee77361e8a22a71d6c72a))
+
+
+## v1.3.0 (2026-02-04)
+
+### Documentation
+
+- Add image thumbnail feature to README
+  ([`a97f067`](https://github.com/brencon/clipsy/commit/a97f067038274d9cd1900755b34ea89845f6603c))
+
+### Features
+
+- Auto-detect and mask sensitive data in clipboard entries
+  ([`7d4defd`](https://github.com/brencon/clipsy/commit/7d4defdfb534ccd740d0d127dcc579ad3bcf10ae))
+
+### Testing
+
+- Improve code coverage from 57% to 66%
+  ([`0efa7a9`](https://github.com/brencon/clipsy/commit/0efa7a9e9f35e82aea605ef8c611e5f6ad7d50d7))
+
+
+## v1.2.0 (2026-02-04)
+
+### Bug Fixes
+
+- Ensure thumbnails display for all images
+  ([`9cd1647`](https://github.com/brencon/clipsy/commit/9cd16472838bd46e8dffecb8c0d0cfa6f8e74206))
+
+### Code Style
+
+- Increase thumbnail display size to 24x24
+  ([`015116a`](https://github.com/brencon/clipsy/commit/015116a09014c4ac14f7a23b0cd2f009f2f003fe))
+
+- Increase thumbnail display size to 32x32
+  ([`2a13ca1`](https://github.com/brencon/clipsy/commit/2a13ca1715d7101a0d1592c31139a13cda4da52f))
+
+### Continuous Integration
+
+- Add Codecov token and dynamic coverage badge
+  ([`f20bdc1`](https://github.com/brencon/clipsy/commit/f20bdc127a7802b87b41526c7b2b4d4838e20144))
+
+### Documentation
+
+- Add coverage badge back to README
+  ([`a8e0750`](https://github.com/brencon/clipsy/commit/a8e0750ec01e22d6143adacf33470e3622741743))
+
+- Update README icon and menu item count
+  ([`33d4aa2`](https://github.com/brencon/clipsy/commit/33d4aa24c7796bbadc76868eac275505f01ee20c))
+
+### Features
+
+- Add thumbnail previews for images in clipboard menu
+  ([`e753ade`](https://github.com/brencon/clipsy/commit/e753adecefe12343c7c90f8a6c76b0207bf6cffa))
+
+### Testing
+
+- Extract shared fixture and improve coverage
+  ([`b1e240f`](https://github.com/brencon/clipsy/commit/b1e240f1dfe21490028c808efb6798935ce51230))
+
+
+## v1.1.2 (2026-02-04)
+
+### Bug Fixes
+
+- Remove template test files and simplify release workflow
+  ([`291de4e`](https://github.com/brencon/clipsy/commit/291de4eca50d5d24fb4938a381479ce9d7abdd11))
+
+
+## v1.1.1 (2026-02-04)
+
+### Bug Fixes
+
+- Reduce menu display count from 25 to 10 items
+  ([`5a5155f`](https://github.com/brencon/clipsy/commit/5a5155f13c0389acfe76df7d2d246333f161f398))
+
+
+## v1.1.0 (2026-02-04)
+
+### Chores
+
+- Add version bump script
+  ([`cb8dbe3`](https://github.com/brencon/clipsy/commit/cb8dbe349253caa55b2f5d46e13a02545045fc99))
+
+### Continuous Integration
+
+- Add automated semantic release and CI workflows
+  ([`5689d2e`](https://github.com/brencon/clipsy/commit/5689d2e7e53084ad10e3c37a92f2a6d54ef25bd5))
+
+### Features
+
+- Change menu bar icon to scissors emoji
+  ([`da5db39`](https://github.com/brencon/clipsy/commit/da5db39cd21dc72989c888c401b4b3db5f5d2daa))
+
+
+## v1.0.1 (2026-02-04)
+
+### Bug Fixes
+
+- Move re-copied item to top of history list
+  ([`c86c8f4`](https://github.com/brencon/clipsy/commit/c86c8f452f39e757856d363f5c5fa412c1325d2e))
+
+### Chores
+
+- Bump version to 1.0.1
+  ([`c95cb19`](https://github.com/brencon/clipsy/commit/c95cb19faec7b2fcfdf5fa722a42589118115434))
+
+
+## v1.0.0 (2026-02-04)
+
+- Initial Release

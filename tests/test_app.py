@@ -526,9 +526,10 @@ class TestOnQuit:
     @patch("clipsy.app.rumps")
     def test_closes_storage_and_quits(self, mock_rumps, clipsy_app):
         """Test that quit closes storage and quits app."""
-        clipsy_app._storage.close = MagicMock()
-        clipsy_app._on_quit(None)
-        clipsy_app._storage.close.assert_called_once()
+        # patch.object restores the real close() so the storage fixture can still close the connection
+        with patch.object(clipsy_app._storage, "close") as mock_close:
+            clipsy_app._on_quit(None)
+        mock_close.assert_called_once()
         mock_rumps.quit_application.assert_called_once()
 
 

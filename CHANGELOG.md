@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.10.3 (2026-12-22)
+
+### Bug Fixes
+
+- Tell the user when auto-paste lacks Accessibility permission
+  ([`aa2ee53`](https://github.com/brencon/clipsy/commit/aa2ee53e74670bc8bdc4b6986a573022b1a587cc))
+
+### Documentation
+
+- Note that Accessibility changes may need an admin session
+  ([`25ffed4`](https://github.com/brencon/clipsy/commit/25ffed4a537b37212ead89b640663065916cd6f9))
+
+
 ## v1.10.2 (2026-12-22)
 
 ### Bug Fixes

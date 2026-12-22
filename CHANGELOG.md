@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.10.2 (2026-12-22)
+
+### Bug Fixes
+
+- Log when a signal stops clipsy
+  ([`3abfded`](https://github.com/brencon/clipsy/commit/3abfded808be0544245078117c346e10d0b80608))
+
+
 ## v1.10.1 (2026-12-22)
 
 ### Bug Fixes

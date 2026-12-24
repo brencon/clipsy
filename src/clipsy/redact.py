@@ -51,7 +51,8 @@ PATTERNS: dict[SensitiveType, list[re.Pattern]] = {
     ],
     SensitiveType.SSN: [
         re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),  # 123-45-6789
-        re.compile(r"\b\d{9}\b"),  # 123456789 (only if looks like SSN context)
+        # Nine bare digits are an SSN only next to a label; alone they are usually order or account numbers
+        re.compile(r"(?:\bssns?\b|\bsocial\s+security\b|\bss#)\D{0,20}?(\d{9})\b", re.IGNORECASE),
     ],
     SensitiveType.CREDIT_CARD: [
         re.compile(r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b"),  # 16 digits
@@ -127,8 +128,8 @@ def detect_sensitive(text: str) -> list[SensitiveMatch]:
     for sensitive_type, patterns in PATTERNS.items():
         for pattern in patterns:
             for match in pattern.finditer(text):
-                # For password patterns, we capture the password itself in group 1
-                if sensitive_type == SensitiveType.PASSWORD and match.lastindex:
+                # Patterns with a label (password, SSN) capture only the value in group 1
+                if match.lastindex:
                     original = match.group(1)
                     start = match.start(1)
                     end = match.end(1)

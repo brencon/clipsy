@@ -47,6 +47,15 @@ CREATE TRIGGER IF NOT EXISTS clipboard_ad AFTER DELETE ON clipboard_entries BEGI
 END;
 """
 
+# Columns added after the first release; _migrate_schema adds any an older database lacks.
+ADDED_COLUMNS = {
+    "thumbnail_path": "TEXT",
+    "is_sensitive": "INTEGER NOT NULL DEFAULT 0",
+    "masked_preview": "TEXT",
+    "rtf_data": "BLOB",
+    "html_data": "BLOB",
+}
+
 
 class StorageManager:
     def __init__(self, db_path: str | Path | None = None):
@@ -66,16 +75,9 @@ class StorageManager:
         """Add new columns to existing databases."""
         cursor = self._conn.execute("PRAGMA table_info(clipboard_entries)")
         columns = {row[1] for row in cursor.fetchall()}
-        if "thumbnail_path" not in columns:
-            self._conn.execute("ALTER TABLE clipboard_entries ADD COLUMN thumbnail_path TEXT")
-        if "is_sensitive" not in columns:
-            self._conn.execute("ALTER TABLE clipboard_entries ADD COLUMN is_sensitive INTEGER NOT NULL DEFAULT 0")
-        if "masked_preview" not in columns:
-            self._conn.execute("ALTER TABLE clipboard_entries ADD COLUMN masked_preview TEXT")
-        if "rtf_data" not in columns:
-            self._conn.execute("ALTER TABLE clipboard_entries ADD COLUMN rtf_data BLOB")
-        if "html_data" not in columns:
-            self._conn.execute("ALTER TABLE clipboard_entries ADD COLUMN html_data BLOB")
+        for name, definition in ADDED_COLUMNS.items():
+            if name not in columns:
+                self._conn.execute(f"ALTER TABLE clipboard_entries ADD COLUMN {name} {definition}")
 
     @staticmethod
     def _delete_files(image_path: str | None, thumbnail_path: str | None) -> None:
@@ -246,13 +248,6 @@ class StorageManager:
         return " ".join(quoted)
 
     def _row_to_entry(self, row: sqlite3.Row) -> ClipboardEntry:
-        # Handle columns which may not exist in older databases
-        keys = row.keys()
-        thumbnail_path = row["thumbnail_path"] if "thumbnail_path" in keys else None
-        is_sensitive = bool(row["is_sensitive"]) if "is_sensitive" in keys else False
-        masked_preview = row["masked_preview"] if "masked_preview" in keys else None
-        rtf_data = bytes(row["rtf_data"]) if "rtf_data" in keys and row["rtf_data"] is not None else None
-        html_data = bytes(row["html_data"]) if "html_data" in keys and row["html_data"] is not None else None
         return ClipboardEntry(
             id=row["id"],
             content_type=ContentType(row["content_type"]),
@@ -264,9 +259,9 @@ class StorageManager:
             created_at=datetime.fromisoformat(row["created_at"]),
             pinned=bool(row["pinned"]),
             source_app=row["source_app"],
-            thumbnail_path=thumbnail_path,
-            is_sensitive=is_sensitive,
-            masked_preview=masked_preview,
-            rtf_data=rtf_data,
-            html_data=html_data,
+            thumbnail_path=row["thumbnail_path"],
+            is_sensitive=bool(row["is_sensitive"]),
+            masked_preview=row["masked_preview"],
+            rtf_data=bytes(row["rtf_data"]) if row["rtf_data"] is not None else None,
+            html_data=bytes(row["html_data"]) if row["html_data"] is not None else None,
         )

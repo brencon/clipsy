@@ -25,6 +25,12 @@ def ensure_dirs() -> None:
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def thumbnail_path_for(image_path: str | Path) -> Path:
+    """Where the menu thumbnail for a stored image lives: beside the image."""
+    image_path = Path(image_path)
+    return image_path.with_name(f"{image_path.stem}_thumb.png")
+
+
 def get_image_dimensions(png_bytes: bytes) -> tuple[int, int]:
     if len(png_bytes) < 24 or png_bytes[:8] != b"\x89PNG\r\n\x1a\n":
         return (0, 0)

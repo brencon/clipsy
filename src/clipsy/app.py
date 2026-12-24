@@ -1,4 +1,5 @@
 import logging
+import threading
 import time
 import webbrowser
 from dataclasses import dataclass
@@ -8,11 +9,11 @@ from typing import Callable
 import rumps
 
 from clipsy import __version__
-from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, AUTO_PASTE, DB_PATH, FLASH_SECONDS, IMAGE_DIR, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
+from clipsy.config import ACCESSIBILITY_CHECK_INTERVAL, AUTO_PASTE, DB_PATH, FLASH_SECONDS, MAX_PINNED_ENTRIES, MENU_DISPLAY_COUNT, POLL_INTERVAL, REDACT_SENSITIVE, THUMBNAIL_SIZE
 from clipsy.models import ClipboardEntry, ContentType
 from clipsy.monitor import ClipboardMonitor
 from clipsy.storage import StorageManager
-from clipsy.utils import create_thumbnail, ensure_dirs, is_accessibility_trusted, simulate_paste
+from clipsy.utils import create_thumbnail, ensure_dirs, is_accessibility_trusted, simulate_paste, thumbnail_path_for
 
 logger = logging.getLogger(__name__)
 
@@ -60,11 +61,11 @@ class ClipsyApp(rumps.App):
         else:
             logger.info("Auto-paste %s; Accessibility permission %s", "on" if self._auto_paste else "off", status)
 
-    def _build_menu(self) -> None:
-        """Build the menu from computed specifications."""
+    def _build_menu(self, compute_specs: Callable[[], list[MenuItemSpec | None]] | None = None) -> None:
+        """Rebuild the menu from computed specifications (the main menu unless given another)."""
         self.menu.clear()
         self._entry_ids.clear()
-        specs = self._compute_menu_specs()
+        specs = (compute_specs or self._compute_menu_specs)()
         self._render_menu_specs(specs)
 
     def _compute_menu_specs(self) -> list[MenuItemSpec | None]:
@@ -94,7 +95,7 @@ class ClipsyApp(rumps.App):
                 specs.append(self._compute_entry_spec(entry))
 
         auto_paste_label = "Auto-Paste: On" if self._auto_paste else "Auto-Paste: Off"
-        if self._auto_paste and is_accessibility_trusted() is False:
+        if self._auto_paste and self._accessibility_trusted is False:
             auto_paste_label = f"Auto-Paste: On ({NEEDS_ACCESSIBILITY})"
         specs.extend([
             None,  # separator
@@ -185,8 +186,7 @@ class ClipsyApp(rumps.App):
         if not image_path.exists():
             return None
 
-        thumb_filename = image_path.stem + "_thumb.png"
-        thumb_path = IMAGE_DIR / thumb_filename
+        thumb_path = thumbnail_path_for(image_path)
 
         if thumb_path.exists() or create_thumbnail(str(image_path), str(thumb_path), THUMBNAIL_SIZE):
             self._storage.update_thumbnail_path(entry.id, str(thumb_path))
@@ -243,47 +243,11 @@ class ClipsyApp(rumps.App):
             pass  # If we can't check modifiers, proceed with normal copy
 
         try:
-            from AppKit import NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString
-            from Foundation import NSData
-
-            pb = NSPasteboard.generalPasteboard()
-
-            copied = False
-
-            if entry.content_type == ContentType.TEXT and entry.text_content:
-                pb.clearContents()
-                pb.setString_forType_(entry.text_content, NSPasteboardTypeString)
-                if entry.rtf_data:
-                    rtf_ns_data = NSData.dataWithBytes_length_(entry.rtf_data, len(entry.rtf_data))
-                    if rtf_ns_data:
-                        pb.setData_forType_(rtf_ns_data, "public.rtf")
-                if entry.html_data:
-                    html_ns_data = NSData.dataWithBytes_length_(entry.html_data, len(entry.html_data))
-                    if html_ns_data:
-                        pb.setData_forType_(html_ns_data, "public.html")
-                self._monitor.sync_change_count()
-                copied = True
-
-            elif entry.content_type == ContentType.IMAGE and entry.image_path:
-                img_data = NSData.dataWithContentsOfFile_(entry.image_path)
-                if img_data:
-                    pb.clearContents()
-                    pb.setData_forType_(img_data, NSPasteboardTypePNG)
-                    self._monitor.sync_change_count()
-                    copied = True
-
-            elif entry.content_type == ContentType.FILE and entry.text_content:
-                pb.clearContents()
-                pb.setString_forType_(entry.text_content, NSPasteboardTypeString)
-                self._monitor.sync_change_count()
-                copied = True
-
+            copied = self._write_to_pasteboard(entry)
             if copied:
                 self._storage.update_timestamp(entry_id)
                 self._refresh_menu()
-                if self._auto_paste and is_accessibility_trusted() is not False:
-                    import threading
-
+                if self._auto_paste and self._accessibility_trusted is not False:
                     threading.Timer(0.05, simulate_paste).start()
                 elif self._auto_paste:
                     logger.warning("Auto-paste skipped: Accessibility permission is missing")
@@ -292,6 +256,31 @@ class ClipsyApp(rumps.App):
                     self._flash("Copied")
         except Exception:
             logger.exception("Error copying entry to clipboard")
+
+    def _write_to_pasteboard(self, entry: ClipboardEntry) -> bool:
+        """Put an entry back on the clipboard with its rich formats. Returns False if it had nothing to copy."""
+        from AppKit import NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString
+        from Foundation import NSData
+
+        pb = NSPasteboard.generalPasteboard()
+        if entry.content_type in (ContentType.TEXT, ContentType.FILE) and entry.text_content:
+            pb.clearContents()
+            pb.setString_forType_(entry.text_content, NSPasteboardTypeString)
+            for raw, pb_type in ((entry.rtf_data, "public.rtf"), (entry.html_data, "public.html")):
+                if raw:
+                    ns_data = NSData.dataWithBytes_length_(raw, len(raw))
+                    if ns_data:
+                        pb.setData_forType_(ns_data, pb_type)
+        elif entry.content_type == ContentType.IMAGE and entry.image_path:
+            img_data = NSData.dataWithContentsOfFile_(entry.image_path)
+            if not img_data:
+                return False
+            pb.clearContents()
+            pb.setData_forType_(img_data, NSPasteboardTypePNG)
+        else:
+            return False
+        self._monitor.sync_change_count()
+        return True
 
     def _on_pin_toggle(self, entry: ClipboardEntry) -> None:
         """Toggle pin status for an entry."""
@@ -335,10 +324,7 @@ class ClipsyApp(rumps.App):
                 rumps.alert("Clipsy Search", f'No results for "{query}"')
                 return
 
-            self._entry_ids.clear()
-            specs = self._compute_search_results_specs(query, results)
-            self.menu.clear()
-            self._render_menu_specs(specs)
+            self._build_menu(lambda: self._compute_search_results_specs(query, results))
 
     def _compute_search_results_specs(self, query: str, results: list[ClipboardEntry]) -> list[MenuItemSpec | None]:
         """Compute menu specs for search results."""

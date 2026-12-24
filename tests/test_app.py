@@ -334,6 +334,7 @@ def clipsy_app(storage):
     app._monitor = MagicMock()
     app._entry_ids = {}
     app._auto_paste = False
+    app._accessibility_trusted = None
     app.menu = MagicMock()
 
     # Bind real methods
@@ -347,6 +348,7 @@ def clipsy_app(storage):
     app._on_clear = lambda sender: ClipsyApp._on_clear(app, sender)
     app._on_pin_toggle = lambda entry: ClipsyApp._on_pin_toggle(app, entry)
     app._on_entry_click = lambda sender: ClipsyApp._on_entry_click(app, sender)
+    app._write_to_pasteboard = lambda entry: ClipsyApp._write_to_pasteboard(app, entry)
     app._on_toggle_auto_paste = lambda sender: ClipsyApp._on_toggle_auto_paste(app, sender)
     app._on_search = lambda sender: ClipsyApp._on_search(app, sender)
     app._compute_entry_spec = lambda entry: ClipsyApp._compute_entry_spec(app, entry)
@@ -940,10 +942,15 @@ class TestOnSearch:
 
         # Mock _render_menu_specs since it uses rumps
         clipsy_app._render_menu_specs = MagicMock()
+        from clipsy.app import ClipsyApp
+
+        clipsy_app._build_menu = lambda compute_specs=None: ClipsyApp._build_menu(clipsy_app, compute_specs)
 
         clipsy_app._on_search(None)
 
         assert len(clear_called) == 1
+        titles = [s.title if s else None for s in clipsy_app._render_menu_specs.call_args[0][0]]
+        assert titles[0] == 'Search: "findable" (1 results)'
         # Entry should be in entry_ids after search results are computed
         assert f"clipsy_entry_{entry_id}" in clipsy_app._entry_ids
 
@@ -1202,8 +1209,8 @@ class TestComputeMenuSpecs:
 class TestAutoPaste:
     """Test auto-paste toggle and behavior."""
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=True)
-    def test_menu_shows_auto_paste_on(self, _mock_trusted, clipsy_app):
+    def test_menu_shows_auto_paste_on(self, clipsy_app):
+        clipsy_app._accessibility_trusted = True
         clipsy_app._auto_paste = True
         specs = clipsy_app._compute_menu_specs()
         titles = [s.title if s else None for s in specs]
@@ -1222,13 +1229,13 @@ class TestAutoPaste:
         clipsy_app._on_toggle_auto_paste(None)
         assert clipsy_app._auto_paste is False
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=True)
     @patch("clipsy.app.simulate_paste")
     @patch("clipsy.app.rumps")
     def test_auto_paste_schedules_paste_when_enabled(
-        self, mock_rumps, mock_sim_paste, _mock_trusted, clipsy_app, make_entry
+        self, mock_rumps, mock_sim_paste, clipsy_app, make_entry
     ):
         clipsy_app._build_menu = MagicMock()
+        clipsy_app._accessibility_trusted = True
         clipsy_app._auto_paste = True
 
         entry_id = clipsy_app._storage.add_entry(make_entry("test", content_hash="h1"))
@@ -1329,42 +1336,43 @@ def _click_text_entry(clipsy_app, make_entry):
 class TestAutoPasteAccessibility:
     """Auto-paste when Accessibility permission is missing or unknown."""
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=False)
-    def test_menu_flags_missing_permission(self, _mock_trusted, clipsy_app):
+    def test_menu_flags_missing_permission(self, clipsy_app):
         from clipsy.app import NEEDS_ACCESSIBILITY
 
+        clipsy_app._accessibility_trusted = False
         clipsy_app._auto_paste = True
         titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
         assert f"Auto-Paste: On ({NEEDS_ACCESSIBILITY})" in titles
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=None)
-    def test_menu_plain_when_permission_unknown(self, _mock_trusted, clipsy_app):
+    def test_menu_plain_when_permission_unknown(self, clipsy_app):
+        clipsy_app._accessibility_trusted = None
         clipsy_app._auto_paste = True
         titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
         assert "Auto-Paste: On" in titles
 
     @patch("clipsy.app.is_accessibility_trusted", return_value=False)
     def test_menu_off_does_not_check_permission(self, mock_trusted, clipsy_app):
+        clipsy_app._accessibility_trusted = False
         clipsy_app._auto_paste = False
         titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
         assert "Auto-Paste: Off" in titles
         mock_trusted.assert_not_called()
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=False)
     @patch("clipsy.app.rumps")
-    def test_click_without_permission_copies_and_says_so(self, mock_rumps, _mock_trusted, clipsy_app, make_entry):
+    def test_click_without_permission_copies_and_says_so(self, mock_rumps, clipsy_app, make_entry):
+        clipsy_app._accessibility_trusted = False
         clipsy_app._auto_paste = True
         mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
 
         mock_timer_cls.assert_not_called()
         clipsy_app._flash.assert_called_once_with("Copied only")
 
-    @patch("clipsy.app.is_accessibility_trusted", return_value=None)
     @patch("clipsy.app.simulate_paste")
     @patch("clipsy.app.rumps")
     def test_click_with_unknown_permission_still_pastes(
-        self, mock_rumps, mock_sim_paste, _mock_trusted, clipsy_app, make_entry
+        self, mock_rumps, mock_sim_paste, clipsy_app, make_entry
     ):
+        clipsy_app._accessibility_trusted = None
         clipsy_app._auto_paste = True
         mock_timer_cls = _click_text_entry(clipsy_app, make_entry)
 
@@ -1547,8 +1555,7 @@ class TestEnsureThumbnailGeneration:
         # Mock the storage update
         clipsy_app._storage.update_thumbnail_path = MagicMock()
 
-        with patch("clipsy.app.IMAGE_DIR", tmp_path):
-            result = clipsy_app._ensure_thumbnail(entry)
+        result = clipsy_app._ensure_thumbnail(entry)
 
         mock_create.assert_called_once()
         clipsy_app._storage.update_thumbnail_path.assert_called_once()
@@ -1571,8 +1578,7 @@ class TestEnsureThumbnailGeneration:
             thumbnail_path=None,
         )
 
-        with patch("clipsy.app.IMAGE_DIR", tmp_path):
-            result = clipsy_app._ensure_thumbnail(entry)
+        result = clipsy_app._ensure_thumbnail(entry)
 
         assert result is None
 
@@ -1597,8 +1603,7 @@ class TestEnsureThumbnailGeneration:
 
         clipsy_app._storage.update_thumbnail_path = MagicMock()
 
-        with patch("clipsy.app.IMAGE_DIR", tmp_path):
-            result = clipsy_app._ensure_thumbnail(entry)
+        result = clipsy_app._ensure_thumbnail(entry)
 
         assert result == str(thumb_path)
         clipsy_app._storage.update_thumbnail_path.assert_called_once()
@@ -1760,3 +1765,52 @@ class TestClipsyAppInitialization:
 
         mock_super_init.assert_called_once_with("Clipsy", title="✂️", quit_button=None)
         mock_init_app.assert_called_once()
+
+
+class TestWriteToPasteboard:
+    """Entries with nothing to copy leave the clipboard alone."""
+
+    def _write(self, clipsy_app, entry, img_data=None):
+        mock_pasteboard = MagicMock()
+        mock_ns_pasteboard = MagicMock()
+        mock_ns_pasteboard.generalPasteboard.return_value = mock_pasteboard
+        mock_ns_data = MagicMock()
+        mock_ns_data.dataWithContentsOfFile_.return_value = img_data
+        with patch.dict(
+            "sys.modules",
+            {
+                "AppKit": MagicMock(
+                    NSPasteboard=mock_ns_pasteboard,
+                    NSPasteboardTypeString="public.utf8-plain-text",
+                    NSPasteboardTypePNG="public.png",
+                ),
+                "Foundation": MagicMock(NSData=mock_ns_data),
+            },
+        ):
+            result = clipsy_app._write_to_pasteboard(entry)
+        return result, mock_pasteboard
+
+    def test_unreadable_image_copies_nothing(self, clipsy_app, make_entry):
+        entry = make_entry("img", content_type=ContentType.IMAGE, image_path="/gone.png", content_hash="h1")
+        result, pb = self._write(clipsy_app, entry, img_data=None)
+        assert result is False
+        pb.clearContents.assert_not_called()
+        clipsy_app._monitor.sync_change_count.assert_not_called()
+
+    def test_entry_without_content_copies_nothing(self, clipsy_app, make_entry):
+        entry = make_entry("", content_hash="h1")
+        result, pb = self._write(clipsy_app, entry)
+        assert result is False
+        pb.clearContents.assert_not_called()
+
+
+class TestMenuUsesCachedAccessibility:
+    @patch("clipsy.app.is_accessibility_trusted")
+    def test_menu_build_does_not_check_permission_live(self, mock_trusted, clipsy_app):
+        from clipsy.app import NEEDS_ACCESSIBILITY
+
+        clipsy_app._accessibility_trusted = False
+        clipsy_app._auto_paste = True
+        titles = [s.title if s else None for s in clipsy_app._compute_menu_specs()]
+        assert f"Auto-Paste: On ({NEEDS_ACCESSIBILITY})" in titles
+        mock_trusted.assert_not_called()

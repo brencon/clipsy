@@ -63,6 +63,8 @@ python3 -m venv .venv
 | `CLIPSY_AUTO_PASTE` | Turn auto-paste on or off |
 | `CLIPSY_MENU_DISPLAY_COUNT` | Number of entries shown in the menu |
 
+These apply to a `clipsy run` started from a shell, such as a test copy. The LaunchAgent plist passes no environment variables, so the background service always uses the defaults; its launchd log path is fixed to the default data directory for the same reason.
+
 ## Code Style & Conventions
 
 ### General Principles

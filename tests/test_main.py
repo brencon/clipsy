@@ -1,5 +1,6 @@
 """Tests for __main__.py CLI and LaunchAgent functions."""
 
+import plistlib
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -40,6 +41,20 @@ class TestCreatePlist:
         plist = create_plist("/usr/local/bin/clipsy")
         assert plist.startswith("<?xml version=")
         assert "</plist>" in plist
+
+    def test_no_settings_means_no_environment(self):
+        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy").encode())
+        assert "EnvironmentVariables" not in plist
+
+    def test_settings_become_environment_variables(self):
+        settings = {"CLIPSY_AUTO_PASTE": "false", "CLIPSY_MENU_DISPLAY_COUNT": "20"}
+        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy", settings).encode())
+        assert plist["EnvironmentVariables"] == settings
+        assert plist["ProgramArguments"] == ["/usr/local/bin/clipsy", "run"]
+
+    def test_setting_values_are_escaped(self):
+        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy", {"CLIPSY_AUTO_PASTE": "a<&b"}).encode())
+        assert plist["EnvironmentVariables"] == {"CLIPSY_AUTO_PASTE": "a<&b"}
 
 
 class TestGetClipsyPath:
@@ -85,6 +100,41 @@ class TestInstallLaunchAgent:
         install_launchagent()
         # First call should be unload, second should be load
         assert mock_run.call_count == 2
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    @patch("clipsy.__main__.LAUNCHAGENT_DIR")
+    @patch("clipsy.__main__.ensure_dirs")
+    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    def test_install_passes_shell_settings(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run, monkeypatch, capsys):
+        mock_plist.exists.return_value = False
+        mock_run.return_value = MagicMock(returncode=0)
+        monkeypatch.setenv("CLIPSY_AUTO_PASTE", "false")
+        monkeypatch.delenv("CLIPSY_MENU_DISPLAY_COUNT", raising=False)
+        monkeypatch.setenv("CLIPSY_DATA_DIR", "/tmp/elsewhere")
+
+        install_launchagent()
+
+        plist = plistlib.loads(mock_plist.write_text.call_args.args[0].encode())
+        assert plist["EnvironmentVariables"] == {"CLIPSY_AUTO_PASTE": "false"}
+        assert "Settings passed to the service: CLIPSY_AUTO_PASTE=false" in capsys.readouterr().out
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    @patch("clipsy.__main__.LAUNCHAGENT_DIR")
+    @patch("clipsy.__main__.ensure_dirs")
+    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    def test_install_without_settings_writes_none(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run, monkeypatch, capsys):
+        mock_plist.exists.return_value = False
+        mock_run.return_value = MagicMock(returncode=0)
+        monkeypatch.delenv("CLIPSY_AUTO_PASTE", raising=False)
+        monkeypatch.delenv("CLIPSY_MENU_DISPLAY_COUNT", raising=False)
+
+        install_launchagent()
+
+        plist = plistlib.loads(mock_plist.write_text.call_args.args[0].encode())
+        assert "EnvironmentVariables" not in plist
+        assert "Settings passed" not in capsys.readouterr().out
 
 
 class TestUninstallLaunchAgent:

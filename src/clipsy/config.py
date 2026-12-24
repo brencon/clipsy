@@ -38,3 +38,7 @@ def _parse_auto_paste() -> bool:
 
 
 AUTO_PASTE = _parse_auto_paste()
+
+# Settings `clipsy` copies from the installing shell into the LaunchAgent, which otherwise starts with no environment.
+# CLIPSY_DATA_DIR stays out: launchd's log path is fixed to the default folder, so moving the data would split the log.
+SERVICE_SETTINGS = ("CLIPSY_AUTO_PASTE", "CLIPSY_MENU_DISPLAY_COUNT")

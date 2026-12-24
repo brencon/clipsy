@@ -151,7 +151,7 @@ except Exception:
 - **macOS has no clipboard change notification**: polling `NSPasteboard.changeCount()` is the standard approach
 - **rumps.timer callbacks run on the main thread**: keep them fast, no blocking I/O
 - **Auto-paste needs Accessibility permission** for the Python app that runs clipsy. Without it, CGEventPost is dropped silently; clipsy checks `AXIsProcessTrusted`, shows the state in the menu, and copies only. The grant is tied to that Python binary, so a Homebrew Python upgrade needs a re-grant; a clipsy upgrade does not
-- **Notifications use rumps' NSUserNotificationCenter**, which Apple deprecated; they still deliver on macOS 26
+- **Confirmations are a menu bar title flash, not notifications** (since 1.11.0): `_flash()` sets the title next to the icon and the 0.5 s clipboard poll timer clears it after `FLASH_SECONDS`. rumps timers do not fire while a menu is open, so a flash can stay up until the menu closes. Do not reintroduce `rumps.notification` (deprecated NSUserNotificationCenter)
 - **Objective-C classes must be defined once, at module level**: defining an `NSObject` subclass inside a function fails on the second call
 - **The `pasteboard` PyPI package doesn't compile on Python 3.13+**: use `pyobjc` NSPasteboard directly
 - **Images are stored as files, not SQLite BLOBs**: delete the file when deleting the DB entry

@@ -234,6 +234,7 @@ class TestRunApp:
 
         calls = []
         mock_lifecycle.log_startup.side_effect = lambda: calls.append("startup")
+        mock_lifecycle.make_menu_bar_only.side_effect = lambda: calls.append("menu-bar-only")
         mock_lifecycle.install_termination_logger.side_effect = lambda: calls.append("observer")
         mock_lifecycle.install_signal_logger.side_effect = lambda: calls.append("signal")
         mock_app = MagicMock()
@@ -242,7 +243,7 @@ class TestRunApp:
 
         run_app()
 
-        assert calls == ["startup", "observer", "signal", "run"]
+        assert calls == ["startup", "menu-bar-only", "observer", "signal", "run"]
 
 
 class TestModuleEntryPoint:

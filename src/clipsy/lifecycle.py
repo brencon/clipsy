@@ -97,6 +97,22 @@ def install_signal_logger() -> None:
     signal.signal(signal.SIGTERM, _on_terminating_signal)
 
 
+def make_menu_bar_only() -> bool:
+    """Run as a menu bar app: no Dock icon, no app switcher entry. Returns True if set.
+
+    Clipsy runs under Python.app, which macOS treats as a regular app with a Dock
+    icon unless told otherwise. After a quit, that icon can linger while system
+    helpers the app started are still alive.
+    """
+    try:
+        from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
+
+        return bool(NSApplication.sharedApplication().setActivationPolicy_(NSApplicationActivationPolicyAccessory))
+    except Exception:
+        logger.exception("Could not hide the Dock icon")
+        return False
+
+
 def install_termination_logger() -> bool:
     """Log a line when NSApplication is about to terminate. Returns True if installed."""
     global _observer

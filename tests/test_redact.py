@@ -1,5 +1,7 @@
 """Tests for sensitive data detection and masking."""
 
+import pytest
+
 from clipsy.redact import (
     SensitiveMatch,
     SensitiveType,
@@ -103,6 +105,31 @@ class TestDetectSSN:
         text = "SSN: 123-45-6789"
         matches = detect_sensitive(text)
         assert matches[0].masked == "•••-••-6789"
+
+    @pytest.mark.parametrize("text", [
+        "SSN: 123456789",
+        "ssn 123456789",
+        "Social Security Number: 123456789",
+        "SS# 123456789",
+    ])
+    def test_nine_digits_with_label_is_ssn(self, text):
+        matches = detect_sensitive(text)
+        assert len(matches) == 1
+        assert matches[0].sensitive_type == SensitiveType.SSN
+        assert matches[0].original == "123456789"
+        assert matches[0].masked == "•••••6789"
+
+    def test_label_itself_stays_visible(self):
+        assert mask_text("SSN: 123456789") == "SSN: •••••6789"
+
+    @pytest.mark.parametrize("text", [
+        "Order 123456789 shipped",
+        "account 987654321",
+        "123456789",
+        "ssn 1234567890",
+    ])
+    def test_nine_digits_without_label_is_not_ssn(self, text):
+        assert not any(m.sensitive_type == SensitiveType.SSN for m in detect_sensitive(text))
 
 
 class TestDetectCreditCard:

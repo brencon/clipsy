@@ -152,6 +152,30 @@ class TestSignalLogger:
         assert order == ["flush", ("signal", signal.SIGTERM, signal.SIG_DFL), ("kill", pid, signal.SIGTERM)]
 
 
+class TestMakeMenuBarOnly:
+    def test_sets_accessory_activation_policy(self):
+        from AppKit import NSApplicationActivationPolicyAccessory
+
+        with patch("AppKit.NSApplication") as ns_app:
+            ns_app.sharedApplication.return_value.setActivationPolicy_.return_value = True
+            assert lifecycle.make_menu_bar_only() is True
+
+        ns_app.sharedApplication.return_value.setActivationPolicy_.assert_called_once_with(
+            NSApplicationActivationPolicyAccessory
+        )
+
+    def test_refused_policy_returns_false(self):
+        with patch("AppKit.NSApplication") as ns_app:
+            ns_app.sharedApplication.return_value.setActivationPolicy_.return_value = False
+            assert lifecycle.make_menu_bar_only() is False
+
+    def test_failure_is_logged_not_raised(self, caplog):
+        with patch("AppKit.NSApplication") as ns_app, caplog.at_level(logging.ERROR, logger="clipsy.lifecycle"):
+            ns_app.sharedApplication.side_effect = RuntimeError("boom")
+            assert lifecycle.make_menu_bar_only() is False
+        assert "Could not hide the Dock icon" in caplog.text
+
+
 class TestInstallTerminationLogger:
     def test_registers_observer_for_will_terminate(self):
         center = MagicMock()

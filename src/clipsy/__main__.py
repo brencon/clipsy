@@ -148,6 +148,7 @@ def run_app():
     from clipsy.app import ClipsyApp
 
     app = ClipsyApp()
+    lifecycle.make_menu_bar_only()
     lifecycle.install_termination_logger()
     lifecycle.install_signal_logger()
     app.run()

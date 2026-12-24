@@ -154,6 +154,13 @@ class StorageManager:
         )
         self._conn.commit()
 
+    def update_sensitivity(self, entry_id: int, is_sensitive: bool, masked_preview: str | None) -> None:
+        self._conn.execute(
+            "UPDATE clipboard_entries SET is_sensitive = ?, masked_preview = ? WHERE id = ?",
+            (int(is_sensitive), masked_preview, entry_id),
+        )
+        self._conn.commit()
+
     def update_thumbnail_path(self, entry_id: int, thumbnail_path: str) -> None:
         self._conn.execute(
             "UPDATE clipboard_entries SET thumbnail_path = ? WHERE id = ?",

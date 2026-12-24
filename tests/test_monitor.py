@@ -1,12 +1,14 @@
 import importlib
 import sys
 import types as stdlib_types
+from dataclasses import replace
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from clipsy.models import ContentType
 from clipsy.monitor import ClipboardMonitor
+from clipsy.utils import compute_hash
 
 
 @pytest.fixture
@@ -278,6 +280,49 @@ class TestSensitiveDataHandling:
         assert entries[0].is_sensitive is True
         assert entries[0].masked_preview is not None
         assert "mysecret123" not in entries[0].masked_preview
+
+    @pytest.mark.parametrize(
+        "stored_sensitive, stored_masked, text, now_sensitive",
+        [
+            (True, "Order •••••6789", "Order 123456789 shipped", False),
+            (False, None, "password=mysecret123", True),
+        ],
+    )
+    def test_recopy_rejudges_with_current_rules(
+        self, monitor, mock_pasteboard, storage, make_entry, stored_sensitive, stored_masked, text, now_sensitive
+    ):
+        stored = make_entry(text, content_hash=compute_hash(text.encode("utf-8")))
+        entry_id = storage.add_entry(replace(stored, is_sensitive=stored_sensitive, masked_preview=stored_masked))
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = ["public.utf8-plain-text"]
+        mock_pasteboard.stringForType_.return_value = text
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.REDACT_SENSITIVE", True),
+        ):
+            assert monitor.check_clipboard() is True
+
+        entry = storage.get_entry(entry_id)
+        assert storage.count() == 1
+        assert entry.is_sensitive is now_sensitive
+        assert (entry.masked_preview is not None) is now_sensitive
+
+    def test_unchanged_recopy_writes_no_sensitivity(self, monitor, mock_pasteboard, storage):
+        mock_pasteboard.types.return_value = ["public.utf8-plain-text"]
+        mock_pasteboard.stringForType_.return_value = "password=mysecret123"
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.REDACT_SENSITIVE", True),
+            patch.object(storage, "update_sensitivity") as update_sensitivity,
+        ):
+            mock_pasteboard.changeCount.return_value = 1
+            monitor.check_clipboard()
+            mock_pasteboard.changeCount.return_value = 2
+            monitor.check_clipboard()
+
+        update_sensitivity.assert_not_called()
 
 
 class TestLargeImageHandling:

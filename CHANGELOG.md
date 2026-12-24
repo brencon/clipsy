@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v1.11.4 (2026-12-24)
+
+### Bug Fixes
+
+- Pass shell settings to the login item when installing
+  ([`d08c46e`](https://github.com/brencon/clipsy/commit/d08c46e36083938df27a151323609108ce2c5868))
+
+### Chores
+
+- Remove placeholder echo hooks from Claude Code settings
+  ([`a687897`](https://github.com/brencon/clipsy/commit/a687897820185fc6e6d5ce3549f9ff6566172060))
+
+### Documentation
+
+- Note that environment overrides apply only to clipsy run
+  ([`e3dd516`](https://github.com/brencon/clipsy/commit/e3dd5164cd926a26d442ed99000416bb35b4b115))
+
+
 ## v1.11.3 (2026-12-24)
 
 ### Bug Fixes

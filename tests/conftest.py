@@ -20,6 +20,17 @@ class _GuardedPopen(_RealPopen):
         super().__init__(args, *a, **kw)
 
 
+def pytest_configure(config):
+    """Run the suite as a background-only process.
+
+    Tests that draw with AppKit (the thumbnail test) otherwise make macOS register
+    the test runner as a regular app, which puts a Python icon in the Dock.
+    """
+    from AppKit import NSApplication, NSApplicationActivationPolicyProhibited
+
+    NSApplication.sharedApplication().setActivationPolicy_(NSApplicationActivationPolicyProhibited)
+
+
 @pytest.fixture(autouse=True)
 def isolate_launchagent(monkeypatch, tmp_path):
     """Keep tests away from the real LaunchAgent.

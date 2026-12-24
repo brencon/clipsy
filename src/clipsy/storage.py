@@ -139,13 +139,6 @@ class StorageManager:
         ).fetchone()
         return self._row_to_entry(row) if row else None
 
-    def delete_entry(self, entry_id: int) -> None:
-        entry = self.get_entry(entry_id)
-        if entry:
-            self._delete_files(entry.image_path, entry.thumbnail_path)
-        self._conn.execute("DELETE FROM clipboard_entries WHERE id = ?", (entry_id,))
-        self._conn.commit()
-
     def find_by_hash(self, content_hash: str) -> ClipboardEntry | None:
         row = self._conn.execute(
             "SELECT * FROM clipboard_entries WHERE content_hash = ? ORDER BY created_at DESC LIMIT 1",

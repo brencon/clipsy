@@ -1,3 +1,4 @@
+import logging
 import struct
 from unittest.mock import MagicMock, patch
 
@@ -212,17 +213,20 @@ class TestCreateThumbnail:
 
         assert result is False
 
-    def test_exception_returns_false(self, tmp_path):
+    def test_exception_returns_false_and_is_logged(self, tmp_path, caplog):
         mock_original = MagicMock()
         mock_original.drawInRect_.side_effect = RuntimeError("boom")
 
         mock_nsimage_cls = MagicMock()
         mock_nsimage_cls.alloc.return_value.initWithContentsOfFile_.return_value = mock_original
 
-        with patch.dict("sys.modules", {"AppKit": MagicMock(NSImage=mock_nsimage_cls)}):
+        with patch.dict("sys.modules", {"AppKit": MagicMock(NSImage=mock_nsimage_cls)}), caplog.at_level(
+            logging.ERROR, logger="clipsy.utils"
+        ):
             result = create_thumbnail("/fake.png", str(tmp_path / "thumb.png"))
 
         assert result is False
+        assert "Could not create thumbnail for /fake.png" in caplog.text
 
 
 class TestSimulatePaste:
@@ -242,13 +246,14 @@ class TestSimulatePaste:
 
         assert result is False
 
-    def test_returns_false_on_exception(self):
+    def test_returns_false_on_exception_and_is_logged(self, caplog):
         mock_quartz = MagicMock()
         mock_quartz.CGEventCreateKeyboardEvent.side_effect = RuntimeError("boom")
-        with patch.dict("sys.modules", {"Quartz": mock_quartz}):
+        with patch.dict("sys.modules", {"Quartz": mock_quartz}), caplog.at_level(logging.ERROR, logger="clipsy.utils"):
             result = simulate_paste()
 
         assert result is False
+        assert "Could not simulate Cmd+V" in caplog.text
 
     def test_uses_correct_keycode_for_v(self):
         mock_quartz = MagicMock()

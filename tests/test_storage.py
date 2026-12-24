@@ -102,11 +102,6 @@ class TestSearch:
 
 
 class TestDelete:
-    def test_delete_entry(self, storage, make_entry):
-        entry_id = storage.add_entry(make_entry("to delete"))
-        storage.delete_entry(entry_id)
-        assert storage.get_entry(entry_id) is None
-
     def test_clear_all(self, storage, make_entry):
         for i in range(5):
             storage.add_entry(make_entry(f"item {i}", content_hash=f"hash_{i}"))
@@ -247,48 +242,6 @@ class TestMigration:
 
 
 class TestFileCleanup:
-    def test_delete_entry_removes_image_file(self, storage, make_entry, tmp_path):
-        from clipsy.models import ContentType
-
-        # Create a real image file
-        image_file = tmp_path / "test_image.png"
-        image_file.write_bytes(b"fake png data")
-
-        entry = make_entry(
-            "img",
-            content_type=ContentType.IMAGE,
-            image_path=str(image_file),
-            thumbnail_path=None,
-        )
-        entry_id = storage.add_entry(entry)
-
-        assert image_file.exists()
-        storage.delete_entry(entry_id)
-        assert not image_file.exists()
-
-    def test_delete_entry_removes_thumbnail_file(self, storage, make_entry, tmp_path):
-        from clipsy.models import ContentType
-
-        # Create real image and thumbnail files
-        image_file = tmp_path / "test_image.png"
-        thumb_file = tmp_path / "test_thumb.png"
-        image_file.write_bytes(b"fake png data")
-        thumb_file.write_bytes(b"fake thumb data")
-
-        entry = make_entry(
-            "img",
-            content_type=ContentType.IMAGE,
-            image_path=str(image_file),
-            thumbnail_path=str(thumb_file),
-        )
-        entry_id = storage.add_entry(entry)
-
-        assert image_file.exists()
-        assert thumb_file.exists()
-        storage.delete_entry(entry_id)
-        assert not image_file.exists()
-        assert not thumb_file.exists()
-
     def test_clear_all_removes_image_files(self, storage, make_entry, tmp_path):
         from clipsy.models import ContentType
 

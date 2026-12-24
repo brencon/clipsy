@@ -22,7 +22,7 @@ A lightweight clipboard history manager for macOS. Runs as a menu bar icon: no a
 - **Auto-purge**: Keeps the most recent 500 entries, automatically cleans up old ones
 - **Persistent storage**: History survives app restarts (SQLite database)
 - **Corporate IT friendly**: Runs as a plain Python process, no `.app` bundle or Gatekeeper issues
-- **Quiet confirmations**: Copying, pinning and unpinning show a short message next to the menu bar icon (for example `✂️ Pinned`); no notification permission needed
+- **Quiet confirmations**: Pinning, unpinning and copy-only clicks show a short message next to the menu bar icon (for example `✂️ Pinned`); a click that auto-pastes shows nothing. No notification permission needed
 
 ## Requirements
 
@@ -123,13 +123,19 @@ clipsy run        # Run in foreground (for debugging)
 | `CLIPSY_MENU_DISPLAY_COUNT` | `10` | 5 to 50 | Number of entries shown in the menu |
 | `CLIPSY_AUTO_PASTE` | `true` | `true`/`false` | Auto-paste on click (requires Accessibility permission) |
 
+Set them in your shell, then run `clipsy` to apply them: it copies these settings into the login item and restarts it.
+
 ```bash
 # Example: show 20 entries in the menu
 export CLIPSY_MENU_DISPLAY_COUNT=20
 
 # Disable auto-paste (click copies to clipboard only)
 export CLIPSY_AUTO_PASTE=false
+
+clipsy
 ```
+
+Running `clipsy` again from a shell without them goes back to the defaults. Upgrades keep them. The **Auto-Paste** menu item switches auto-paste until Clipsy restarts; set `CLIPSY_AUTO_PASTE` to change it for good.
 
 ### Auto-Paste
 

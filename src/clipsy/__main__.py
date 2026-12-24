@@ -4,9 +4,10 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from clipsy import lifecycle
-from clipsy.config import LOG_PATH
+from clipsy.config import LOG_PATH, SERVICE_SETTINGS
 from clipsy.utils import ensure_dirs
 
 PLIST_NAME = "com.clipsy.app.plist"
@@ -26,9 +27,15 @@ def get_clipsy_path() -> str:
     return f"{sys.executable} -m clipsy"
 
 
-def create_plist(clipsy_path: str) -> str:
-    """Generate the LaunchAgent plist content."""
+def create_plist(clipsy_path: str, settings: dict[str, str] | None = None) -> str:
+    """Generate the LaunchAgent plist content, passing the given settings to the service as environment variables."""
     data_dir = Path.home() / ".local" / "share" / "clipsy"
+    environment = ""
+    if settings:
+        pairs = "".join(
+            f"\n        <key>{escape(name)}</key>\n        <string>{escape(value)}</string>" for name, value in settings.items()
+        )
+        environment = f"\n    <key>EnvironmentVariables</key>\n    <dict>{pairs}\n    </dict>"
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -47,7 +54,7 @@ def create_plist(clipsy_path: str) -> str:
     <key>StandardOutPath</key>
     <string>{data_dir}/clipsy.log</string>
     <key>StandardErrorPath</key>
-    <string>{data_dir}/clipsy.log</string>
+    <string>{data_dir}/clipsy.log</string>{environment}
 </dict>
 </plist>
 """
@@ -70,9 +77,11 @@ def install_launchagent() -> int:
             capture_output=True,
         )
 
-    # Write plist
-    PLIST_PATH.write_text(create_plist(clipsy_path))
+    settings = {name: os.environ[name] for name in SERVICE_SETTINGS if name in os.environ}
+    PLIST_PATH.write_text(create_plist(clipsy_path, settings))
     print(f"Created: {PLIST_PATH}")
+    if settings:
+        print("Settings passed to the service: " + ", ".join(f"{name}={value}" for name, value in settings.items()))
 
     # Load the agent
     result = subprocess.run(

@@ -47,6 +47,9 @@ class ClipboardMonitor:
             existing = self._storage.find_by_hash(entry.content_hash)
             if existing:
                 self._storage.update_timestamp(existing.id)
+                # Redaction rules change between releases; a fresh copy is re-judged by the current ones
+                if (existing.is_sensitive, existing.masked_preview) != (entry.is_sensitive, entry.masked_preview):
+                    self._storage.update_sensitivity(existing.id, entry.is_sensitive, entry.masked_preview)
             else:
                 self._storage.add_entry(entry)
                 self._storage.purge_old()

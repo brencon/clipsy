@@ -1,3 +1,6 @@
+from dataclasses import replace
+
+
 class TestAddAndRetrieve:
     def test_add_entry(self, storage, make_entry):
         entry = make_entry("test text")
@@ -45,6 +48,13 @@ class TestDeduplication:
         storage.update_timestamp(entry_id)
         new_entry = storage.get_entry(entry_id)
         assert new_entry.created_at >= old_entry.created_at
+
+    def test_update_sensitivity(self, storage, make_entry):
+        entry_id = storage.add_entry(replace(make_entry("Order 123456789"), is_sensitive=True, masked_preview="Order •••••6789"))
+        storage.update_sensitivity(entry_id, False, None)
+        entry = storage.get_entry(entry_id)
+        assert entry.is_sensitive is False
+        assert entry.masked_preview is None
 
     def test_update_thumbnail_path(self, storage, make_entry):
         from clipsy.models import ContentType

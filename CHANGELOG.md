@@ -2,6 +2,47 @@
 
 <!-- version list -->
 
+## v1.11.0 (2026-12-24)
+
+### Chores
+
+- Add read-only release and upgrade check scripts
+  ([`52ee87f`](https://github.com/brencon/clipsy/commit/52ee87f7fb33e60254614ffd6583fca25d7e172b))
+
+- Address ShellCheck notes in the check scripts
+  ([`960174b`](https://github.com/brencon/clipsy/commit/960174b354aa6bf67f30d5c0928faac630d6a23f))
+
+- Remove legacy LaunchAgent shell scripts
+  ([`bd630cf`](https://github.com/brencon/clipsy/commit/bd630cfbcc424e83f3ed1e72568ac7cd4a20fa00))
+
+### Continuous Integration
+
+- Fetch PyPI's index fresh on each formula resolve attempt
+  ([`7b3d2e6`](https://github.com/brencon/clipsy/commit/7b3d2e60eb0357e0d6661fa51cbac18d468aabc8))
+
+- Lint shell scripts with ShellCheck
+  ([`7098f27`](https://github.com/brencon/clipsy/commit/7098f27afc874b7863ba4e3640600f1783f9c885))
+
+### Documentation
+
+- Add an Upgrading section to the README
+  ([`983ee3e`](https://github.com/brencon/clipsy/commit/983ee3eade3f27ec514da449890b43cd37e6e3d5))
+
+- Describe menu bar confirmations in the README
+  ([`dc62d71`](https://github.com/brencon/clipsy/commit/dc62d71d825174d981211fd4dfe59a72380cd44b))
+
+- Document logging, Python 3.14, test isolation and releases in README
+  ([`ba1810e`](https://github.com/brencon/clipsy/commit/ba1810e875a989b4945e1035873f5662b85540d3))
+
+- Use plain punctuation in place of long dashes in the README
+  ([`3469822`](https://github.com/brencon/clipsy/commit/346982209cacaeda9d425c1434ec0487faf76a0a))
+
+### Features
+
+- Show confirmations in the menu bar instead of notifications
+  ([`7aca244`](https://github.com/brencon/clipsy/commit/7aca244e16b19bfd84e3b4d8cf710c0c92d08e51))
+
+
 ## v1.10.4 (2026-12-22)
 
 ### Bug Fixes

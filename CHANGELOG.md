@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v1.11.3 (2026-12-24)
+
+### Bug Fixes
+
+- Re-check sensitive data when an entry is copied again
+  ([`9449286`](https://github.com/brencon/clipsy/commit/944928617951dd1d31920a3f62cfee39e775adf7))
+
+### Refactoring
+
+- Cache Accessibility state, share pasteboard write, thumbnail path and schema migration
+  ([`e553b99`](https://github.com/brencon/clipsy/commit/e553b991d0496d4fb031856b21d528d70a5ee44b))
+
+- Remove unused helpers, name AppKit constants, log thumbnail and paste failures
+  ([`27759de`](https://github.com/brencon/clipsy/commit/27759de8ef279f52ba39e3f1e6c9a492a21179e1))
+
+### Testing
+
+- Run the suite as a background-only process
+  ([`69ceb2d`](https://github.com/brencon/clipsy/commit/69ceb2d03e657d7c3fae20b64cc929a84e65bd7d))
+
+
 ## v1.11.2 (2026-12-24)
 
 ### Bug Fixes

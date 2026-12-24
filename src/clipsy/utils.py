@@ -1,8 +1,14 @@
 import hashlib
+import logging
 import struct
 from pathlib import Path
 
 from clipsy.config import DATA_DIR, IMAGE_DIR
+
+logger = logging.getLogger(__name__)
+
+# kVK_ANSI_V from Carbon's HIToolbox Events.h; pyobjc's Quartz does not export virtual key codes.
+V_KEY_CODE = 9
 
 APPLICATION_SERVICES = "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
 
@@ -51,7 +57,7 @@ def create_thumbnail(image_path: str, thumb_path: str, size: tuple[int, int] = (
         True if thumbnail was created successfully, False otherwise
     """
     try:
-        from AppKit import NSBitmapImageRep, NSGraphicsContext, NSImage
+        from AppKit import NSBitmapImageFileTypePNG, NSBitmapImageRep, NSGraphicsContext, NSImage, NSImageInterpolationHigh
 
         original = NSImage.alloc().initWithContentsOfFile_(image_path)
         if not original:
@@ -59,7 +65,7 @@ def create_thumbnail(image_path: str, thumb_path: str, size: tuple[int, int] = (
 
         resized = NSImage.alloc().initWithSize_(size)
         resized.lockFocus()
-        NSGraphicsContext.currentContext().setImageInterpolation_(3)  # High quality
+        NSGraphicsContext.currentContext().setImageInterpolation_(NSImageInterpolationHigh)
         original.drawInRect_(((0, 0), size))
         resized.unlockFocus()
 
@@ -71,12 +77,13 @@ def create_thumbnail(image_path: str, thumb_path: str, size: tuple[int, int] = (
         if not bitmap_rep:
             return False
 
-        png_data = bitmap_rep.representationUsingType_properties_(4, None)  # 4 = PNG
+        png_data = bitmap_rep.representationUsingType_properties_(NSBitmapImageFileTypePNG, None)
         if not png_data:
             return False
 
         return bool(png_data.writeToFile_atomically_(thumb_path, True))
     except Exception:
+        logger.exception("Could not create thumbnail for %s", image_path)
         return False
 
 
@@ -90,15 +97,16 @@ def simulate_paste() -> bool:
             kCGHIDEventTap,
         )
 
-        event_down = CGEventCreateKeyboardEvent(None, 9, True)
+        event_down = CGEventCreateKeyboardEvent(None, V_KEY_CODE, True)
         CGEventSetFlags(event_down, kCGEventFlagMaskCommand)
         CGEventPost(kCGHIDEventTap, event_down)
 
-        event_up = CGEventCreateKeyboardEvent(None, 9, False)
+        event_up = CGEventCreateKeyboardEvent(None, V_KEY_CODE, False)
         CGEventSetFlags(event_up, kCGEventFlagMaskCommand)
         CGEventPost(kCGHIDEventTap, event_up)
         return True
     except Exception:
+        logger.exception("Could not simulate Cmd+V")
         return False
 
 

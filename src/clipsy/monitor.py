@@ -67,7 +67,7 @@ class ClipboardMonitor:
             return None
 
         if NSPasteboardTypeString in types:
-            entry = self._read_text()
+            entry = self._read_text(types)
             if entry:
                 return entry
 
@@ -82,7 +82,7 @@ class ClipboardMonitor:
 
         return None
 
-    def _read_text(self) -> ClipboardEntry | None:
+    def _read_text(self, types) -> ClipboardEntry | None:
         text = self._pasteboard.stringForType_(NSPasteboardTypeString)
         if not text:
             return None
@@ -96,16 +96,14 @@ class ClipboardMonitor:
 
         rtf_data = None
         html_data = None
-        types = self._pasteboard.types()
-        if types:
-            if NSPasteboardTypeRTF in types:
-                data = self._pasteboard.dataForType_(NSPasteboardTypeRTF)
-                if data:
-                    rtf_data = bytes(data)
-            if NSPasteboardTypeHTML in types:
-                data = self._pasteboard.dataForType_(NSPasteboardTypeHTML)
-                if data:
-                    html_data = bytes(data)
+        if NSPasteboardTypeRTF in types:
+            data = self._pasteboard.dataForType_(NSPasteboardTypeRTF)
+            if data:
+                rtf_data = bytes(data)
+        if NSPasteboardTypeHTML in types:
+            data = self._pasteboard.dataForType_(NSPasteboardTypeHTML)
+            if data:
+                html_data = bytes(data)
 
         is_sensitive = False
         masked_preview = None

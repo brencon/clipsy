@@ -6,8 +6,6 @@ from clipsy.redact import (
     SensitiveMatch,
     SensitiveType,
     detect_sensitive,
-    get_sensitivity_summary,
-    is_sensitive,
     mask_text,
 )
 
@@ -231,33 +229,15 @@ class TestMaskText:
         assert masked == text
 
 
-class TestIsSensitive:
+class TestDetectAnySensitive:
     def test_sensitive_text(self):
-        assert is_sensitive("password=secret") is True
+        assert detect_sensitive("password=secret")
 
     def test_non_sensitive_text(self):
-        assert is_sensitive("Hello world") is False
+        assert detect_sensitive("Hello world") == []
 
     def test_api_key_sensitive(self):
-        assert is_sensitive("sk-1234567890abcdefghij") is True
-
-
-class TestGetSensitivitySummary:
-    def test_single_type(self):
-        matches = [
-            SensitiveMatch(SensitiveType.API_KEY, 0, 10, "sk-abc123", "sk-••••123")
-        ]
-        summary = get_sensitivity_summary(matches)
-        assert summary == "Api Key"
-
-    def test_multiple_types(self):
-        matches = [
-            SensitiveMatch(SensitiveType.API_KEY, 0, 10, "sk-abc", "sk-••••"),
-            SensitiveMatch(SensitiveType.SSN, 20, 31, "123-45-6789", "•••-••-6789"),
-        ]
-        summary = get_sensitivity_summary(matches)
-        assert "Api Key" in summary
-        assert "Ssn" in summary
+        assert detect_sensitive("sk-1234567890abcdefghij")
 
 
 class TestMaskValueEdgeCases:
@@ -296,11 +276,11 @@ class TestNoFalsePositives:
 
     def test_normal_text_not_sensitive(self):
         text = "The quick brown fox jumps over the lazy dog."
-        assert is_sensitive(text) is False
+        assert detect_sensitive(text) == []
 
     def test_code_snippet_not_sensitive(self):
         text = "def hello(): return 'world'"
-        assert is_sensitive(text) is False
+        assert detect_sensitive(text) == []
 
     def test_url_not_sensitive(self):
         text = "https://example.com/api/v1/users"

@@ -186,27 +186,3 @@ def mask_text(text: str, matches: list[SensitiveMatch] | None = None) -> str:
 
     return "".join(result)
 
-
-def is_sensitive(text: str) -> bool:
-    """Check if text contains any sensitive data.
-
-    Args:
-        text: The text to check.
-
-    Returns:
-        True if sensitive data is detected.
-    """
-    return len(detect_sensitive(text)) > 0
-
-
-def get_sensitivity_summary(matches: list[SensitiveMatch]) -> str:
-    """Get a summary of detected sensitive types.
-
-    Args:
-        matches: List of sensitive matches.
-
-    Returns:
-        Human-readable summary like "API Key, Password".
-    """
-    types = sorted(set(m.sensitive_type.value.replace("_", " ").title() for m in matches))
-    return ", ".join(types)

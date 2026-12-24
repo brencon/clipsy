@@ -22,6 +22,7 @@ A lightweight clipboard history manager for macOS. Runs as a menu bar icon: no a
 - **Auto-purge**: Keeps the most recent 500 entries, automatically cleans up old ones
 - **Persistent storage**: History survives app restarts (SQLite database)
 - **Corporate IT friendly**: Runs as a plain Python process, no `.app` bundle or Gatekeeper issues
+- **Quiet confirmations**: Copying, pinning and unpinning show a short message next to the menu bar icon (for example `✂️ Pinned`); no notification permission needed
 
 ## Requirements
 
@@ -139,7 +140,7 @@ Auto-Paste requires **macOS Accessibility permission** for the process running C
 - Started at login (the default install): the **Python** app that runs Clipsy (for a Homebrew Python, `Python.app` inside the `python@3.x` framework).
 - Started with `clipsy run` from a terminal: that terminal app (Terminal, iTerm, VS Code).
 
-Without the permission, Clipsy copies only: the menu shows `Auto-Paste: On (needs Accessibility permission)`, a click shows a "Copied to clipboard" notification saying so, and the log records it at startup.
+Without the permission, Clipsy copies only: the menu shows `Auto-Paste: On (needs Accessibility permission)`, a click shows `✂️ Copied only` next to the menu bar icon for a moment, and the log records it at startup.
 
 Homebrew Python is not signed by a developer, so macOS ties the permission to that exact Python build. After a Python upgrade, re-grant it (remove and re-add Python in the Accessibility list). On a managed Mac, changing Accessibility settings may need an administrator session.
 

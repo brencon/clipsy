@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.11.2 (2026-12-24)
+
+### Bug Fixes
+
+- Stop treating every 9-digit number as a Social Security number
+  ([`394b715`](https://github.com/brencon/clipsy/commit/394b71554d6af6318f00580f47536f4ed4893b8d))
+
+
 ## v1.11.1 (2026-12-24)
 
 ### Bug Fixes

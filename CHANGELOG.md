@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.11.1 (2026-12-24)
+
+### Bug Fixes
+
+- Run as a menu bar app without a Dock icon
+  ([`34fae8e`](https://github.com/brencon/clipsy/commit/34fae8e5d224bcc8ad0f3b84d2e9383372f336a0))
+
+### Documentation
+
+- Replace the notifications gotcha with the menu bar flash
+  ([`1c236b7`](https://github.com/brencon/clipsy/commit/1c236b73b2340803612855dc788119a0ec4842df))
+
+
 ## v1.11.0 (2026-12-24)
 
 ### Chores

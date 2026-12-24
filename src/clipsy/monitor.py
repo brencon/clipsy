@@ -19,7 +19,7 @@ from clipsy.config import IMAGE_DIR, MAX_IMAGE_SIZE, MAX_TEXT_SIZE, PREVIEW_LENG
 from clipsy.models import ClipboardEntry, ContentType
 from clipsy.redact import detect_sensitive, mask_text
 from clipsy.storage import StorageManager
-from clipsy.utils import compute_hash, create_thumbnail, ensure_dirs, get_image_dimensions, truncate_text
+from clipsy.utils import compute_hash, create_thumbnail, ensure_dirs, get_image_dimensions, thumbnail_path_for, truncate_text
 
 logger = logging.getLogger(__name__)
 
@@ -190,9 +190,7 @@ class ClipboardMonitor:
         if not path.exists():
             path.write_bytes(img_bytes)
 
-        # Generate thumbnail
-        thumb_filename = content_hash[:12] + "_thumb.png"
-        thumb_path = IMAGE_DIR / thumb_filename
+        thumb_path = thumbnail_path_for(path)
         if not thumb_path.exists():
             if create_thumbnail(str(path), str(thumb_path), THUMBNAIL_SIZE):
                 return path, thumb_path

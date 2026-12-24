@@ -11,6 +11,7 @@ from clipsy.utils import (
     get_image_dimensions,
     is_accessibility_trusted,
     simulate_paste,
+    thumbnail_path_for,
     truncate_text,
 )
 
@@ -282,3 +283,11 @@ class TestIsAccessibilityTrusted:
 
     def test_real_call_returns_bool(self):
         assert is_accessibility_trusted() in (True, False)
+
+
+class TestThumbnailPathFor:
+    def test_beside_the_image(self, tmp_path):
+        assert thumbnail_path_for(tmp_path / "abc123def456.png") == tmp_path / "abc123def456_thumb.png"
+
+    def test_tiff_source_gets_png_thumbnail(self):
+        assert str(thumbnail_path_for("/data/images/abc.tiff")) == "/data/images/abc_thumb.png"

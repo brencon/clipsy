@@ -91,7 +91,7 @@ python3 -m venv .venv
 
 ## Testing Requirements
 
-- All new features must include tests; coverage is kept at 100%
+- All new features must include tests; coverage is kept at 100% and enforced (`fail_under = 100` in `pyproject.toml`, so CI fails below it)
 - Test file location: `tests/`, naming `test_*.py`
 - Use `StorageManager(db_path=":memory:")` for database tests
 - Mock `NSPasteboard` for clipboard monitor tests
@@ -117,8 +117,9 @@ Conventional commits drive releases (python-semantic-release):
 - `feat` -> minor release; `fix`, `perf` -> patch release
 - `docs`, `test`, `ci`, `build`, `chore`, `refactor`, `style` -> no release
 - Never bump versions or edit `CHANGELOG.md` by hand; the release workflow does both on every push to `main`
+- **Bundle fixes.** Every merge to `main` that carries a `fix` or `feat` commit cuts a release, so collect fixes on one batch branch and merge them in one PR: one release, one set of release notes, one upgrade. `docs`, `test`, `ci` and `chore` PRs can merge on their own
 - The same workflow publishes to PyPI (trusted publishing) and regenerates the tap formula with `scripts/update_homebrew_formula.py`
-- After a release: `scripts/check_release.sh [version]` verifies the tag, Release run, GitHub release, PyPI, CHANGELOG and tap formula; after `pipx upgrade clipsy`, `scripts/check_upgrade.sh [version]` verifies the running copy and its log. Both are read-only
+- After a release: `scripts/check_release.sh [version]` verifies the tag, Release run, GitHub release, PyPI, CHANGELOG and tap formula (exit 3, "NOT CHECKED", means GitHub's API did not answer; re-run); after `pipx upgrade clipsy`, `scripts/check_upgrade.sh [version]` verifies the running copy and its log. Both are read-only
 
 ### Branch Naming
 - Feature: `feature/brief-description`
@@ -157,6 +158,7 @@ except Exception:
 - **Objective-C classes must be defined once, at module level**: defining an `NSObject` subclass inside a function fails on the second call
 - **The `pasteboard` PyPI package doesn't compile on Python 3.13+**: use `pyobjc` NSPasteboard directly
 - **Images are stored as files, not SQLite BLOBs**: delete the file when deleting the DB entry
+- **Pinned entries survive both the auto-purge and Clear History**: only Clear Pinned or Option-click unpins them, and the menu lists `MENU_DISPLAY_COUNT` unpinned entries (`storage.get_recent_unpinned`)
 
 ---
 

@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v1.11.7 (2026-12-29)
+
+### Bug Fixes
+
+- Keep pinned entries when clearing history
+  ([`af98dcc`](https://github.com/brencon/clipsy/commit/af98dcc0e7c2a164b1cde9e9b5df44b184362133))
+
+- Paste file entries back as files
+  ([`1b0cec0`](https://github.com/brencon/clipsy/commit/1b0cec022aad92e559032d878c43470e1a786788))
+
+- Paste stored TIFF images back as TIFF
+  ([`2aba031`](https://github.com/brencon/clipsy/commit/2aba031385fa6533f2eb08eb514642990bffd1d9))
+
+### Continuous Integration
+
+- Tell an unreachable GitHub API apart from a failed release check
+  ([`d4e90d5`](https://github.com/brencon/clipsy/commit/d4e90d5bd956c6423e05ee236e3f3d84e9760b8c))
+
+
 ## v1.11.6 (2026-12-29)
 
 ### Bug Fixes

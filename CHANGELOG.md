@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v1.11.5 (2026-12-29)
+
+### Bug Fixes
+
+- Point clipsy status at the real install command
+  ([`7e174a4`](https://github.com/brencon/clipsy/commit/7e174a400ae6f39ddc7686fe3cc8cf831fba9c15))
+
+### Chores
+
+- Remove template .env.example
+  ([`ccb563b`](https://github.com/brencon/clipsy/commit/ccb563b1df2b83d0a3dae0dcac90385e6047cc4e))
+
+
 ## v1.11.4 (2026-12-24)
 
 ### Bug Fixes

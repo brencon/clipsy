@@ -1194,6 +1194,19 @@ class TestComputeMenuSpecs:
         assert pinned_submenu[0].children is not None
         assert len(pinned_submenu[0].children) >= 2  # Entry + separator + clear
 
+    def test_using_a_pinned_entry_keeps_the_full_count(self, clipsy_app, make_entry):
+        from clipsy.config import MENU_DISPLAY_COUNT
+
+        storage = clipsy_app._storage
+        ids = [storage.add_entry(make_entry(f"item {i}", content_hash=f"h{i}")) for i in range(MENU_DISPLAY_COUNT + 5)]
+        storage.toggle_pin(ids[0])
+        storage.update_timestamp(ids[0])
+
+        entry_specs = [s for s in clipsy_app._compute_menu_specs() if s and s.entry_id is not None]
+
+        assert len(entry_specs) == MENU_DISPLAY_COUNT
+        assert ids[0] not in [s.entry_id for s in entry_specs]
+
     def test_includes_standard_menu_items(self, clipsy_app):
         """Test that standard menu items are included."""
         specs = clipsy_app._compute_menu_specs()

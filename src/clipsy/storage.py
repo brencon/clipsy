@@ -119,6 +119,13 @@ class StorageManager:
         ).fetchall()
         return [self._row_to_entry(r) for r in rows]
 
+    def get_recent_unpinned(self, limit: int) -> list[ClipboardEntry]:
+        rows = self._conn.execute(
+            "SELECT * FROM clipboard_entries WHERE pinned = 0 ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [self._row_to_entry(r) for r in rows]
+
     def search(self, query: str, limit: int = 25) -> list[ClipboardEntry]:
         sanitized = self._sanitize_fts_query(query)
         if not sanitized:

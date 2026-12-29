@@ -85,8 +85,7 @@ class ClipsyApp(rumps.App):
             specs.append(MenuItemSpec("📌 Pinned", is_submenu=True, children=pinned_children))
             specs.append(None)  # separator
 
-        entries = self._storage.get_recent(limit=MENU_DISPLAY_COUNT)
-        entries = [e for e in entries if not e.pinned]
+        entries = self._storage.get_recent_unpinned(limit=MENU_DISPLAY_COUNT)
 
         if not entries and not pinned_entries:
             specs.append(MenuItemSpec("(No clipboard history)"))

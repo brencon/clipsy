@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import datetime, timedelta
 
 
 class TestAddAndRetrieve:
@@ -41,6 +42,16 @@ class TestDeduplication:
 
     def test_find_by_hash_not_found(self, storage):
         assert storage.find_by_hash("nonexistent") is None
+
+    def test_get_recent_unpinned_skips_pinned_but_fills_limit(self, storage, make_entry):
+        start = datetime(2026, 1, 1)
+        ids = [
+            storage.add_entry(replace(make_entry(f"item {i}", content_hash=f"h{i}"), created_at=start + timedelta(minutes=i)))
+            for i in range(6)
+        ]
+        storage.toggle_pin(ids[5])
+        entries = storage.get_recent_unpinned(limit=3)
+        assert [e.text_content for e in entries] == ["item 4", "item 3", "item 2"]
 
     def test_update_timestamp(self, storage, make_entry):
         entry_id = storage.add_entry(make_entry("old"))

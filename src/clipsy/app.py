@@ -360,8 +360,8 @@ class ClipsyApp(rumps.App):
         self._refresh_menu()
 
     def _on_clear(self, _sender) -> None:
-        if rumps.alert("Clipsy", "Clear all clipboard history?", ok="Clear", cancel="Cancel"):
-            self._storage.clear_all()
+        if rumps.alert("Clipsy", "Clear history? Pinned entries are kept.", ok="Clear", cancel="Cancel"):
+            self._storage.clear_history()
             self._refresh_menu()
 
     def _on_support(self, _sender) -> None:

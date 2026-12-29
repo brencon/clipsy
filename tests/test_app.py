@@ -127,7 +127,7 @@ class TestOnClearLogic:
         assert storage.count() == 2
 
         # Simulate user confirming clear
-        storage.clear_all()
+        storage.clear_history()
 
         assert storage.count() == 0
 
@@ -136,7 +136,7 @@ class TestOnClearLogic:
         storage.add_entry(make_entry("entry 1", content_hash="h1"))
         assert storage.count() == 1
 
-        # User cancelled - don't call clear_all
+        # User cancelled - don't call clear_history
         # (In real app, this is controlled by rumps.alert return value)
 
         assert storage.count() == 1
@@ -627,6 +627,7 @@ class TestOnClear:
 
         assert clipsy_app._storage.count() == 0
         clipsy_app._build_menu.assert_called_once()
+        assert "Pinned entries are kept" in mock_rumps.alert.call_args.args[1]
 
     @patch("clipsy.app.rumps")
     def test_clear_cancelled_keeps_entries(self, mock_rumps, clipsy_app, make_entry):

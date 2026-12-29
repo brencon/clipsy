@@ -207,13 +207,15 @@ class StorageManager:
         self._conn.commit()
         return new_pinned
 
-    def clear_all(self) -> None:
+    def clear_history(self) -> None:
+        """Delete every unpinned entry and its files; pinned entries stay."""
         rows = self._conn.execute(
-            "SELECT image_path, thumbnail_path FROM clipboard_entries WHERE image_path IS NOT NULL OR thumbnail_path IS NOT NULL"
+            "SELECT image_path, thumbnail_path FROM clipboard_entries"
+            " WHERE pinned = 0 AND (image_path IS NOT NULL OR thumbnail_path IS NOT NULL)"
         ).fetchall()
         for row in rows:
             self._delete_files(row["image_path"], row["thumbnail_path"])
-        self._conn.execute("DELETE FROM clipboard_entries")
+        self._conn.execute("DELETE FROM clipboard_entries WHERE pinned = 0")
         self._conn.commit()
 
     def count(self) -> int:

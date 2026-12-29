@@ -123,12 +123,28 @@ class TestSearch:
 
 
 class TestDelete:
-    def test_clear_all(self, storage, make_entry):
+    def test_clear_history(self, storage, make_entry):
         for i in range(5):
             storage.add_entry(make_entry(f"item {i}", content_hash=f"hash_{i}"))
         assert storage.count() == 5
-        storage.clear_all()
+        storage.clear_history()
         assert storage.count() == 0
+
+    def test_clear_history_keeps_pinned_entries_and_their_files(self, storage, make_entry, tmp_path):
+        from clipsy.models import ContentType
+
+        pinned_image = tmp_path / "pinned.png"
+        pinned_image.write_bytes(b"data")
+        pinned_id = storage.add_entry(
+            make_entry("img", content_type=ContentType.IMAGE, image_path=str(pinned_image), thumbnail_path=None, content_hash="p1")
+        )
+        storage.toggle_pin(pinned_id)
+        storage.add_entry(make_entry("unpinned", content_hash="u1"))
+
+        storage.clear_history()
+
+        assert [e.id for e in storage.get_recent()] == [pinned_id]
+        assert pinned_image.exists()
 
 
 class TestPurge:
@@ -263,7 +279,7 @@ class TestMigration:
 
 
 class TestFileCleanup:
-    def test_clear_all_removes_image_files(self, storage, make_entry, tmp_path):
+    def test_clear_history_removes_image_files(self, storage, make_entry, tmp_path):
         from clipsy.models import ContentType
 
         # Create multiple image files
@@ -285,7 +301,7 @@ class TestFileCleanup:
         assert image2.exists()
         assert thumb1.exists()
 
-        storage.clear_all()
+        storage.clear_history()
 
         assert not image1.exists()
         assert not image2.exists()

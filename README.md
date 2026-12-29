@@ -16,7 +16,7 @@ A lightweight clipboard history manager for macOS. Runs as a menu bar icon: no a
 - **Sensitive data masking**: Auto-detects API keys, passwords, SSNs, credit cards, private keys, and tokens; displays masked previews with 🔒 icon
 - **Search**: Full-text search across all clipboard entries (SQLite FTS5)
 - **Rich text preservation**: Preserves RTF and HTML formatting when re-copying from history (e.g., bold, italic, links from web pages)
-- **Pin favorites**: Option-click to pin up to 5 frequently-used snippets (sensitive data cannot be pinned)
+- **Pin favorites**: Option-click to pin up to 5 frequently-used snippets (sensitive data cannot be pinned); Clear History keeps them
 - **Auto-paste**: Click any entry and it pastes directly where your cursor was (toggle on/off from the menu; requires macOS Accessibility permission)
 - **Deduplication**: Copying the same content twice bumps it to the top instead of creating a duplicate
 - **Auto-purge**: Keeps the most recent 500 entries, automatically cleans up old ones

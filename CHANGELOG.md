@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.11.6 (2026-12-29)
+
+### Bug Fixes
+
+- Keep the full menu count when a pinned entry is recent
+  ([`b8f0b74`](https://github.com/brencon/clipsy/commit/b8f0b74cac5dcad6e1ad194636df434a50970deb))
+
+
 ## v1.11.5 (2026-12-29)
 
 ### Bug Fixes

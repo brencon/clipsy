@@ -2,6 +2,23 @@
 
 <!-- version list -->
 
+## v1.11.8 (2026-12-29)
+
+### Bug Fixes
+
+- Hide only Luhn-valid numbers as credit cards
+  ([`757848c`](https://github.com/brencon/clipsy/commit/757848ca433e9c207dd2b6d0a7f2f39404284b1a))
+
+- Install the login item for the running clipsy, not a PATH lookup
+  ([`4c36465`](https://github.com/brencon/clipsy/commit/4c36465b2abb371ec7b1bba8f0d5d79507fee5a1))
+
+- Report a loaded but stopped login item in clipsy status
+  ([`5ecf469`](https://github.com/brencon/clipsy/commit/5ecf469d09f8206e39071d5449fcd9b3491a1410))
+
+- Stop treating prose after a label as a password
+  ([`1812fff`](https://github.com/brencon/clipsy/commit/1812fff0552315f170b196a4c46090799b8664e0))
+
+
 ## v1.11.7 (2026-12-29)
 
 ### Bug Fixes

@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -127,10 +128,17 @@ def check_status() -> int:
     )
 
     if result.returncode == 0:
-        print("Clipsy is running.")
-        if PLIST_PATH.exists():
-            print(f"LaunchAgent: {PLIST_PATH}")
-        return 0
+        # launchctl answers for any loaded job; only a running one has a "PID" line
+        pid = re.search(r'"PID" = (\d+);', result.stdout)
+        if pid:
+            print(f"Clipsy is running (pid {pid.group(1)}).")
+            if PLIST_PATH.exists():
+                print(f"LaunchAgent: {PLIST_PATH}")
+            return 0
+        last_exit = re.search(r'"LastExitStatus" = (-?\d+);', result.stdout)
+        print("Clipsy is loaded but not running" + (f" (last exit status {last_exit.group(1)})." if last_exit else "."))
+        print(f"See the log: {LOG_PATH}")
+        return 1
     else:
         print("Clipsy is not running.")
         if PLIST_PATH.exists():

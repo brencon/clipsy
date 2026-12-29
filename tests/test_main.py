@@ -182,13 +182,44 @@ class TestUninstallLaunchAgent:
         mock_plist.unlink.assert_called_once()
 
 
+# Shape of `launchctl list com.clipsy.app` for a running job (macOS 27, 2026-12-29)
+LAUNCHCTL_RUNNING = """{
+\t"LimitLoadToSessionType" = "Aqua";
+\t"Label" = "com.clipsy.app";
+\t"OnDemand" = false;
+\t"LastExitStatus" = 0;
+\t"PID" = 4342;
+\t"Program" = "/Users/example/.local/bin/clipsy";
+};
+"""
+
+
 class TestCheckStatus:
     @patch("clipsy.__main__.subprocess.run")
     @patch("clipsy.__main__.PLIST_PATH")
-    def test_running(self, mock_plist, mock_run):
+    def test_running(self, mock_plist, mock_run, capsys):
         mock_plist.exists.return_value = True
-        mock_run.return_value = MagicMock(returncode=0)
+        mock_run.return_value = MagicMock(returncode=0, stdout=LAUNCHCTL_RUNNING)
         assert check_status() == 0
+        assert "Clipsy is running (pid 4342)." in capsys.readouterr().out
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    def test_loaded_but_not_running(self, mock_plist, mock_run, capsys):
+        mock_plist.exists.return_value = True
+        mock_run.return_value = MagicMock(returncode=0, stdout=LAUNCHCTL_RUNNING.replace('\t"PID" = 4342;\n', "").replace('"LastExitStatus" = 0;', '"LastExitStatus" = 256;'))
+        assert check_status() == 1
+        out = capsys.readouterr().out
+        assert "Clipsy is loaded but not running (last exit status 256)." in out
+        assert "clipsy.log" in out
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    def test_loaded_without_exit_status(self, mock_plist, mock_run, capsys):
+        mock_plist.exists.return_value = True
+        mock_run.return_value = MagicMock(returncode=0, stdout='{\n\t"Label" = "com.clipsy.app";\n};\n')
+        assert check_status() == 1
+        assert "Clipsy is loaded but not running." in capsys.readouterr().out
 
     @patch("clipsy.__main__.subprocess.run")
     @patch("clipsy.__main__.PLIST_PATH")

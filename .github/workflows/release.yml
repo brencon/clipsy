@@ -53,8 +53,8 @@ jobs:
             echo "new_release=false" >> $GITHUB_OUTPUT
           fi
 
-          # Push changes if any were made
-          git push origin main --tags || true
+          # A failed push (main moved during the job) must stop here, before anything is published
+          git push origin main --tags
 
       - name: Build package
         if: steps.release.outputs.new_release == 'true'

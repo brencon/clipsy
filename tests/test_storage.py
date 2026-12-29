@@ -156,15 +156,18 @@ class TestPurge:
         assert storage.count() == 5
 
     def test_purge_skips_pinned(self, storage, make_entry):
+        # The pinned entry is the oldest, so only the pinned check can save it
+        start = datetime(2026, 1, 1)
+        storage.add_entry(replace(make_entry("pinned item", content_hash="hash_pinned", pinned=True), created_at=start))
         for i in range(5):
-            storage.add_entry(make_entry(f"item {i}", content_hash=f"hash_{i}"))
-        storage.add_entry(make_entry("pinned item", content_hash="hash_pinned", pinned=True))
+            storage.add_entry(replace(make_entry(f"item {i}", content_hash=f"hash_{i}"), created_at=start + timedelta(minutes=i + 1)))
 
         deleted = storage.purge_old(keep_count=3)
         remaining = storage.get_recent(limit=100)
-        pinned_entries = [e for e in remaining if e.pinned]
-        assert len(pinned_entries) == 1
-        assert pinned_entries[0].text_content == "pinned item"
+
+        assert deleted == 2
+        assert [e.text_content for e in remaining if e.pinned] == ["pinned item"]
+        assert len([e for e in remaining if not e.pinned]) == 3
 
 
 class TestPin:

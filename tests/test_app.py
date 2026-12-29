@@ -726,26 +726,19 @@ class TestOnPinToggle:
 class TestOnEntryClick:
     """Test _on_entry_click method."""
 
-    def test_invalid_sender_returns_early(self, clipsy_app):
-        """Test that invalid sender ID returns early."""
-        sender = MagicMock()
-        sender._id = "nonexistent_key"
-        clipsy_app._on_entry_click(sender)
-        # No exception should be raised
+    @pytest.mark.parametrize("sender_id, known", [("nonexistent_key", False), (None, False), ("clipsy_entry_999", True)])
+    def test_unknown_or_missing_entry_copies_nothing(self, clipsy_app, sender_id, known):
+        """A click that does not resolve to a stored entry leaves the clipboard and history alone."""
+        if known:
+            clipsy_app._entry_ids["clipsy_entry_999"] = 999  # id no longer in storage
+        sender = MagicMock(spec=[]) if sender_id is None else MagicMock(_id=sender_id)
+        clipsy_app._write_to_pasteboard = MagicMock()
+        clipsy_app._storage.update_timestamp = MagicMock()
 
-    def test_missing_id_attribute_returns_early(self, clipsy_app):
-        """Test that sender without _id returns early."""
-        sender = MagicMock(spec=[])
         clipsy_app._on_entry_click(sender)
-        # No exception should be raised
 
-    def test_nonexistent_entry_returns_early(self, clipsy_app):
-        """Test that nonexistent entry returns early."""
-        clipsy_app._entry_ids["clipsy_entry_999"] = 999
-        sender = MagicMock()
-        sender._id = "clipsy_entry_999"
-        clipsy_app._on_entry_click(sender)
-        # No exception should be raised
+        clipsy_app._write_to_pasteboard.assert_not_called()
+        clipsy_app._storage.update_timestamp.assert_not_called()
 
     @patch("clipsy.app.rumps")
     def test_option_key_triggers_pin_toggle(self, mock_rumps, clipsy_app, make_entry):
@@ -1161,14 +1154,16 @@ class TestOnEntryClickExceptionHandling:
         sender = MagicMock()
         sender._id = f"clipsy_entry_{entry_id}"
 
-        # Make AppKit import raise an exception
+        clipsy_app._write_to_pasteboard = MagicMock(return_value=True)
+        clipsy_app._auto_paste = False
+        clipsy_app._flash = MagicMock()
+
+        # The modifier check imports AppKit; failing it must fall through to a normal copy
         with patch.dict("sys.modules", {"AppKit": None}):
-            # This should not crash - it should continue to the copy logic
-            # which will then fail because we haven't mocked the copy path
-            try:
-                clipsy_app._on_entry_click(sender)
-            except (TypeError, AttributeError):
-                pass  # Expected - we didn't mock the full copy path
+            clipsy_app._on_entry_click(sender)
+
+        clipsy_app._write_to_pasteboard.assert_called_once()
+        clipsy_app._flash.assert_called_once_with("Copied")
 
 
 class TestComputeMenuSpecs:
@@ -1825,6 +1820,13 @@ class TestWriteToPasteboard:
         assert result is False
         pb.clearContents.assert_not_called()
         clipsy_app._monitor.sync_change_count.assert_not_called()
+
+    def test_successful_write_syncs_the_monitor(self, clipsy_app, make_entry):
+        # Without the sync the next poll would re-read clipsy's own write as a new copy
+        result, pb = self._write(clipsy_app, make_entry("hello", content_hash="h1"))
+        assert result is True
+        pb.setString_forType_.assert_called_once_with("hello", "public.utf8-plain-text")
+        clipsy_app._monitor.sync_change_count.assert_called_once_with()
 
     def test_entry_without_content_copies_nothing(self, clipsy_app, make_entry):
         entry = make_entry("", content_hash="h1")

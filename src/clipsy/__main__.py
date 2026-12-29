@@ -1,6 +1,7 @@
 import argparse
 import logging
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,21 +16,22 @@ LAUNCHAGENT_DIR = Path.home() / "Library" / "LaunchAgents"
 PLIST_PATH = LAUNCHAGENT_DIR / PLIST_NAME
 
 
-def get_clipsy_path() -> str:
-    """Get the path to the clipsy executable."""
-    import shutil
+def get_clipsy_command() -> list[str]:
+    """The command that starts this same clipsy, independent of the shell's PATH.
 
-    # Check if we're running from an installed location
-    clipsy_path = shutil.which("clipsy")
-    if clipsy_path:
-        return clipsy_path
-    # Fallback to current Python module
-    return f"{sys.executable} -m clipsy"
+    The path is kept as given, not resolved: Homebrew's bin/clipsy is a symlink into a
+    versioned Cellar folder that the next upgrade removes.
+    """
+    script = Path(sys.argv[0])
+    if script.name == "clipsy" and script.is_file():
+        return [str(script.absolute())]
+    return [sys.executable, "-m", "clipsy"]
 
 
-def create_plist(clipsy_path: str, settings: dict[str, str] | None = None) -> str:
+def create_plist(command: list[str], settings: dict[str, str] | None = None) -> str:
     """Generate the LaunchAgent plist content, passing the given settings to the service as environment variables."""
     data_dir = Path.home() / ".local" / "share" / "clipsy"
+    program = "".join(f"\n        <string>{escape(arg)}</string>" for arg in command)
     environment = ""
     if settings:
         pairs = "".join(
@@ -43,8 +45,7 @@ def create_plist(clipsy_path: str, settings: dict[str, str] | None = None) -> st
     <key>Label</key>
     <string>com.clipsy.app</string>
     <key>ProgramArguments</key>
-    <array>
-        <string>{clipsy_path}</string>
+    <array>{program}
         <string>run</string>
     </array>
     <key>RunAtLoad</key>
@@ -64,8 +65,8 @@ def install_launchagent() -> int:
     """Install and start the LaunchAgent."""
     ensure_dirs()
 
-    clipsy_path = get_clipsy_path()
-    print(f"Installing LaunchAgent for: {clipsy_path}")
+    command = get_clipsy_command()
+    print(f"Installing LaunchAgent for: {' '.join(command)}")
 
     # Create LaunchAgents directory if needed
     LAUNCHAGENT_DIR.mkdir(parents=True, exist_ok=True)
@@ -78,7 +79,7 @@ def install_launchagent() -> int:
         )
 
     settings = {name: os.environ[name] for name in SERVICE_SETTINGS if name in os.environ}
-    PLIST_PATH.write_text(create_plist(clipsy_path, settings))
+    PLIST_PATH.write_text(create_plist(command, settings))
     print(f"Created: {PLIST_PATH}")
     if settings:
         print("Settings passed to the service: " + ", ".join(f"{name}={value}" for name, value in settings.items()))
@@ -127,10 +128,17 @@ def check_status() -> int:
     )
 
     if result.returncode == 0:
-        print("Clipsy is running.")
-        if PLIST_PATH.exists():
-            print(f"LaunchAgent: {PLIST_PATH}")
-        return 0
+        # launchctl answers for any loaded job; only a running one has a "PID" line
+        pid = re.search(r'"PID" = (\d+);', result.stdout)
+        if pid:
+            print(f"Clipsy is running (pid {pid.group(1)}).")
+            if PLIST_PATH.exists():
+                print(f"LaunchAgent: {PLIST_PATH}")
+            return 0
+        last_exit = re.search(r'"LastExitStatus" = (-?\d+);', result.stdout)
+        print("Clipsy is loaded but not running" + (f" (last exit status {last_exit.group(1)})." if last_exit else "."))
+        print(f"See the log: {LOG_PATH}")
+        return 1
     else:
         print("Clipsy is not running.")
         if PLIST_PATH.exists():

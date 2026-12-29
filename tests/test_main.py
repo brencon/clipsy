@@ -1,6 +1,7 @@
 """Tests for __main__.py CLI and LaunchAgent functions."""
 
 import plistlib
+import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -8,7 +9,7 @@ import pytest
 from clipsy.__main__ import (
     check_status,
     create_plist,
-    get_clipsy_path,
+    get_clipsy_command,
     install_launchagent,
     main,
     uninstall_launchagent,
@@ -17,55 +18,83 @@ from clipsy.__main__ import (
 
 class TestCreatePlist:
     def test_contains_label(self):
-        plist = create_plist("/usr/local/bin/clipsy")
+        plist = create_plist(["/usr/local/bin/clipsy"])
         assert "<string>com.clipsy.app</string>" in plist
 
     def test_contains_clipsy_path(self):
-        plist = create_plist("/opt/homebrew/bin/clipsy")
+        plist = create_plist(["/opt/homebrew/bin/clipsy"])
         assert "<string>/opt/homebrew/bin/clipsy</string>" in plist
 
     def test_contains_run_argument(self):
-        plist = create_plist("/usr/local/bin/clipsy")
+        plist = create_plist(["/usr/local/bin/clipsy"])
         assert "<string>run</string>" in plist
 
     def test_contains_keep_alive(self):
-        plist = create_plist("/usr/local/bin/clipsy")
+        plist = create_plist(["/usr/local/bin/clipsy"])
         assert "<key>KeepAlive</key>" in plist
         assert "<true/>" in plist
 
     def test_contains_log_path(self):
-        plist = create_plist("/usr/local/bin/clipsy")
+        plist = create_plist(["/usr/local/bin/clipsy"])
         assert "clipsy.log</string>" in plist
 
     def test_valid_xml(self):
-        plist = create_plist("/usr/local/bin/clipsy")
+        plist = create_plist(["/usr/local/bin/clipsy"])
         assert plist.startswith("<?xml version=")
         assert "</plist>" in plist
 
     def test_no_settings_means_no_environment(self):
-        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy").encode())
+        plist = plistlib.loads(create_plist(["/usr/local/bin/clipsy"]).encode())
         assert "EnvironmentVariables" not in plist
 
     def test_settings_become_environment_variables(self):
         settings = {"CLIPSY_AUTO_PASTE": "false", "CLIPSY_MENU_DISPLAY_COUNT": "20"}
-        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy", settings).encode())
+        plist = plistlib.loads(create_plist(["/usr/local/bin/clipsy"], settings).encode())
         assert plist["EnvironmentVariables"] == settings
         assert plist["ProgramArguments"] == ["/usr/local/bin/clipsy", "run"]
 
+    def test_module_command_becomes_separate_arguments(self):
+        plist = plistlib.loads(create_plist(["/venv/bin/python", "-m", "clipsy"]).encode())
+        assert plist["ProgramArguments"] == ["/venv/bin/python", "-m", "clipsy", "run"]
+
     def test_setting_values_are_escaped(self):
-        plist = plistlib.loads(create_plist("/usr/local/bin/clipsy", {"CLIPSY_AUTO_PASTE": "a<&b"}).encode())
+        plist = plistlib.loads(create_plist(["/usr/local/bin/clipsy"], {"CLIPSY_AUTO_PASTE": "a<&b"}).encode())
         assert plist["EnvironmentVariables"] == {"CLIPSY_AUTO_PASTE": "a<&b"}
 
 
-class TestGetClipsyPath:
-    @patch("shutil.which", return_value="/usr/local/bin/clipsy")
-    def test_returns_which_path(self, _mock_which):
-        assert get_clipsy_path() == "/usr/local/bin/clipsy"
+class TestGetClipsyCommand:
+    def test_uses_the_running_clipsy_script(self, tmp_path, monkeypatch):
+        script = tmp_path / "bin" / "clipsy"
+        script.parent.mkdir()
+        script.write_text("#!/usr/bin/env python3\n")
+        monkeypatch.setattr("sys.argv", [str(script)])
+        assert get_clipsy_command() == [str(script)]
 
-    @patch("shutil.which", return_value=None)
-    def test_falls_back_to_python_module(self, _mock_which):
-        path = get_clipsy_path()
-        assert "-m clipsy" in path
+    def test_relative_script_path_becomes_absolute(self, tmp_path, monkeypatch):
+        (tmp_path / ".venv" / "bin").mkdir(parents=True)
+        (tmp_path / ".venv" / "bin" / "clipsy").write_text("#!/usr/bin/env python3\n")
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr("sys.argv", [".venv/bin/clipsy"])
+        assert get_clipsy_command() == [str(tmp_path / ".venv" / "bin" / "clipsy")]
+
+    def test_symlinked_script_is_not_resolved(self, tmp_path, monkeypatch):
+        target = tmp_path / "Cellar" / "clipsy" / "1.0" / "bin" / "clipsy"
+        target.parent.mkdir(parents=True)
+        target.write_text("#!/usr/bin/env python3\n")
+        link = tmp_path / "bin" / "clipsy"
+        link.parent.mkdir()
+        link.symlink_to(target)
+        monkeypatch.setattr("sys.argv", [str(link)])
+        assert get_clipsy_command() == [str(link)]
+
+    def test_module_run_uses_this_python(self, monkeypatch):
+        monkeypatch.setattr("sys.argv", ["/somewhere/clipsy/__main__.py"])
+        assert get_clipsy_command() == [sys.executable, "-m", "clipsy"]
+
+    def test_ignores_path_lookup(self, monkeypatch):
+        monkeypatch.setattr("sys.argv", ["/somewhere/clipsy/__main__.py"])
+        with patch("shutil.which", return_value="/other/bin/clipsy"):
+            assert get_clipsy_command() == [sys.executable, "-m", "clipsy"]
 
 
 class TestInstallLaunchAgent:
@@ -73,7 +102,7 @@ class TestInstallLaunchAgent:
     @patch("clipsy.__main__.PLIST_PATH")
     @patch("clipsy.__main__.LAUNCHAGENT_DIR")
     @patch("clipsy.__main__.ensure_dirs")
-    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    @patch("clipsy.__main__.get_clipsy_command", return_value=["/usr/local/bin/clipsy"])
     def test_install_success(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run):
         mock_plist.exists.return_value = False
         mock_run.return_value = MagicMock(returncode=0)
@@ -83,7 +112,7 @@ class TestInstallLaunchAgent:
     @patch("clipsy.__main__.PLIST_PATH")
     @patch("clipsy.__main__.LAUNCHAGENT_DIR")
     @patch("clipsy.__main__.ensure_dirs")
-    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    @patch("clipsy.__main__.get_clipsy_command", return_value=["/usr/local/bin/clipsy"])
     def test_install_failure(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run):
         mock_plist.exists.return_value = False
         mock_run.return_value = MagicMock(returncode=1, stderr="load failed")
@@ -93,7 +122,7 @@ class TestInstallLaunchAgent:
     @patch("clipsy.__main__.PLIST_PATH")
     @patch("clipsy.__main__.LAUNCHAGENT_DIR")
     @patch("clipsy.__main__.ensure_dirs")
-    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    @patch("clipsy.__main__.get_clipsy_command", return_value=["/usr/local/bin/clipsy"])
     def test_install_unloads_existing(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run):
         mock_plist.exists.return_value = True
         mock_run.return_value = MagicMock(returncode=0)
@@ -105,7 +134,7 @@ class TestInstallLaunchAgent:
     @patch("clipsy.__main__.PLIST_PATH")
     @patch("clipsy.__main__.LAUNCHAGENT_DIR")
     @patch("clipsy.__main__.ensure_dirs")
-    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    @patch("clipsy.__main__.get_clipsy_command", return_value=["/usr/local/bin/clipsy"])
     def test_install_passes_shell_settings(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run, monkeypatch, capsys):
         mock_plist.exists.return_value = False
         mock_run.return_value = MagicMock(returncode=0)
@@ -123,7 +152,7 @@ class TestInstallLaunchAgent:
     @patch("clipsy.__main__.PLIST_PATH")
     @patch("clipsy.__main__.LAUNCHAGENT_DIR")
     @patch("clipsy.__main__.ensure_dirs")
-    @patch("clipsy.__main__.get_clipsy_path", return_value="/usr/local/bin/clipsy")
+    @patch("clipsy.__main__.get_clipsy_command", return_value=["/usr/local/bin/clipsy"])
     def test_install_without_settings_writes_none(self, _mock_path, _mock_dirs, mock_la_dir, mock_plist, mock_run, monkeypatch, capsys):
         mock_plist.exists.return_value = False
         mock_run.return_value = MagicMock(returncode=0)
@@ -153,13 +182,44 @@ class TestUninstallLaunchAgent:
         mock_plist.unlink.assert_called_once()
 
 
+# Shape of `launchctl list com.clipsy.app` for a running job (macOS 27, 2026-12-29)
+LAUNCHCTL_RUNNING = """{
+\t"LimitLoadToSessionType" = "Aqua";
+\t"Label" = "com.clipsy.app";
+\t"OnDemand" = false;
+\t"LastExitStatus" = 0;
+\t"PID" = 4342;
+\t"Program" = "/Users/example/.local/bin/clipsy";
+};
+"""
+
+
 class TestCheckStatus:
     @patch("clipsy.__main__.subprocess.run")
     @patch("clipsy.__main__.PLIST_PATH")
-    def test_running(self, mock_plist, mock_run):
+    def test_running(self, mock_plist, mock_run, capsys):
         mock_plist.exists.return_value = True
-        mock_run.return_value = MagicMock(returncode=0)
+        mock_run.return_value = MagicMock(returncode=0, stdout=LAUNCHCTL_RUNNING)
         assert check_status() == 0
+        assert "Clipsy is running (pid 4342)." in capsys.readouterr().out
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    def test_loaded_but_not_running(self, mock_plist, mock_run, capsys):
+        mock_plist.exists.return_value = True
+        mock_run.return_value = MagicMock(returncode=0, stdout=LAUNCHCTL_RUNNING.replace('\t"PID" = 4342;\n', "").replace('"LastExitStatus" = 0;', '"LastExitStatus" = 256;'))
+        assert check_status() == 1
+        out = capsys.readouterr().out
+        assert "Clipsy is loaded but not running (last exit status 256)." in out
+        assert "clipsy.log" in out
+
+    @patch("clipsy.__main__.subprocess.run")
+    @patch("clipsy.__main__.PLIST_PATH")
+    def test_loaded_without_exit_status(self, mock_plist, mock_run, capsys):
+        mock_plist.exists.return_value = True
+        mock_run.return_value = MagicMock(returncode=0, stdout='{\n\t"Label" = "com.clipsy.app";\n};\n')
+        assert check_status() == 1
+        assert "Clipsy is loaded but not running." in capsys.readouterr().out
 
     @patch("clipsy.__main__.subprocess.run")
     @patch("clipsy.__main__.PLIST_PATH")

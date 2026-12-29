@@ -65,6 +65,34 @@ class TestDetectAPIKeys:
 
 
 class TestDetectPasswords:
+    @pytest.mark.parametrize(
+        "text, value",
+        [
+            ("password hunter22", "hunter22"),
+            ("DB_PASSWORD=s3cretvalue", "s3cretvalue"),
+            ("GITHUB_TOKEN=abcdef123456", "abcdef123456"),
+            ("token = abcdef123456", "abcdef123456"),
+            ("Auth: abcdef123456", "abcdef123456"),
+        ],
+    )
+    def test_labelled_values_are_found(self, text, value):
+        matches = [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.PASSWORD]
+        assert [m.original for m in matches] == [value]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "token expired at 10:30",
+            "the secret ingredient is basil",
+            "pass through the gateway",
+            "compass bearing north",
+            "OAuth tokens rotate weekly",
+            "auth required for uploads",
+        ],
+    )
+    def test_prose_is_not_a_password(self, text):
+        assert [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.PASSWORD] == []
+
     def test_password_equals(self):
         text = "password=MySecretPass123"
         matches = detect_sensitive(text)
@@ -150,9 +178,17 @@ class TestDetectCreditCard:
         assert matches[0].sensitive_type == SensitiveType.CREDIT_CARD
 
     def test_credit_card_masked_shows_last_four(self):
-        text = "4111-1111-1111-1234"
+        text = "5555-5555-5555-4444"
         matches = detect_sensitive(text)
-        assert matches[0].masked == "••••-••••-••••-1234"
+        assert matches[0].masked == "••••-••••-••••-4444"
+
+    def test_amex_with_valid_check_digit(self):
+        matches = detect_sensitive("Amex 3782 822463 10005")
+        assert [m.sensitive_type for m in matches] == [SensitiveType.CREDIT_CARD]
+
+    @pytest.mark.parametrize("text", ["Order 1234567890123456 shipped", "4111-1111-1111-1234", "Ref 3782 822463 10006"])
+    def test_numbers_failing_luhn_are_not_cards(self, text):
+        assert [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.CREDIT_CARD] == []
 
 
 class TestDetectPrivateKeys:

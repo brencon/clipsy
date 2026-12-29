@@ -65,6 +65,34 @@ class TestDetectAPIKeys:
 
 
 class TestDetectPasswords:
+    @pytest.mark.parametrize(
+        "text, value",
+        [
+            ("password hunter22", "hunter22"),
+            ("DB_PASSWORD=s3cretvalue", "s3cretvalue"),
+            ("GITHUB_TOKEN=abcdef123456", "abcdef123456"),
+            ("token = abcdef123456", "abcdef123456"),
+            ("Auth: abcdef123456", "abcdef123456"),
+        ],
+    )
+    def test_labelled_values_are_found(self, text, value):
+        matches = [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.PASSWORD]
+        assert [m.original for m in matches] == [value]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "token expired at 10:30",
+            "the secret ingredient is basil",
+            "pass through the gateway",
+            "compass bearing north",
+            "OAuth tokens rotate weekly",
+            "auth required for uploads",
+        ],
+    )
+    def test_prose_is_not_a_password(self, text):
+        assert [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.PASSWORD] == []
+
     def test_password_equals(self):
         text = "password=MySecretPass123"
         matches = detect_sensitive(text)

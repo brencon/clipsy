@@ -178,9 +178,17 @@ class TestDetectCreditCard:
         assert matches[0].sensitive_type == SensitiveType.CREDIT_CARD
 
     def test_credit_card_masked_shows_last_four(self):
-        text = "4111-1111-1111-1234"
+        text = "5555-5555-5555-4444"
         matches = detect_sensitive(text)
-        assert matches[0].masked == "••••-••••-••••-1234"
+        assert matches[0].masked == "••••-••••-••••-4444"
+
+    def test_amex_with_valid_check_digit(self):
+        matches = detect_sensitive("Amex 3782 822463 10005")
+        assert [m.sensitive_type for m in matches] == [SensitiveType.CREDIT_CARD]
+
+    @pytest.mark.parametrize("text", ["Order 1234567890123456 shipped", "4111-1111-1111-1234", "Ref 3782 822463 10006"])
+    def test_numbers_failing_luhn_are_not_cards(self, text):
+        assert [m for m in detect_sensitive(text) if m.sensitive_type == SensitiveType.CREDIT_CARD] == []
 
 
 class TestDetectPrivateKeys:

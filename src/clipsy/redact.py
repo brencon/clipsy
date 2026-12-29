@@ -117,6 +117,17 @@ def _mask_value(value: str, sensitive_type: SensitiveType) -> str:
     return "••••••••"
 
 
+def _passes_luhn(number: str) -> bool:
+    """Card numbers carry a Luhn check digit; order and tracking numbers usually fail it."""
+    digits = [int(ch) for ch in number if ch.isdigit()]
+    total = 0
+    for i, digit in enumerate(reversed(digits)):
+        if i % 2:
+            digit = digit * 2 - 9 if digit > 4 else digit * 2
+        total += digit
+    return total % 10 == 0
+
+
 def detect_sensitive(text: str) -> list[SensitiveMatch]:
     """Detect sensitive data in text.
 
@@ -140,6 +151,8 @@ def detect_sensitive(text: str) -> list[SensitiveMatch]:
                     original = match.group(0)
                     start = match.start()
                     end = match.end()
+                if sensitive_type == SensitiveType.CREDIT_CARD and not _passes_luhn(original):
+                    continue
 
                 masked = _mask_value(original, sensitive_type)
                 matches.append(SensitiveMatch(

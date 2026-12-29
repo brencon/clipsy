@@ -810,12 +810,13 @@ class TestOnEntryClick:
         mock_pasteboard.setString_forType_.assert_called()
         clipsy_app._flash.assert_called_once_with("Copied")
 
+    @pytest.mark.parametrize("image_path, expected_type", [("/path/img.png", "public.png"), ("/path/img.tiff", "public.tiff")])
     @patch("clipsy.app.rumps")
-    def test_image_entry_copies_to_clipboard(self, mock_rumps, clipsy_app, make_entry):
-        """Test that image entry is copied to clipboard."""
+    def test_image_entry_copies_to_clipboard(self, mock_rumps, clipsy_app, make_entry, image_path, expected_type):
+        """Test that image entry is copied to clipboard with the type of its stored file."""
         clipsy_app._build_menu = MagicMock()
 
-        entry = make_entry("img", content_type=ContentType.IMAGE, image_path="/path/img.png", content_hash="h1")
+        entry = make_entry("img", content_type=ContentType.IMAGE, image_path=image_path, content_hash="h1")
         entry_id = clipsy_app._storage.add_entry(entry)
         clipsy_app._entry_ids[f"clipsy_entry_{entry_id}"] = entry_id
 
@@ -839,13 +840,15 @@ class TestOnEntryClick:
                     NSPasteboard=mock_ns_pasteboard,
                     NSPasteboardTypeString="public.utf8-plain-text",
                     NSPasteboardTypePNG="public.png",
+                    NSPasteboardTypeTIFF="public.tiff",
                 ),
                 "Foundation": MagicMock(NSData=mock_ns_data),
             },
         ):
             clipsy_app._on_entry_click(sender)
 
-        mock_ns_data.dataWithContentsOfFile_.assert_called_with("/path/img.png")
+        mock_ns_data.dataWithContentsOfFile_.assert_called_with(image_path)
+        mock_pasteboard.setData_forType_.assert_called_once_with(mock_ns_data.dataWithContentsOfFile_.return_value, expected_type)
 
     @patch("clipsy.app.rumps")
     def test_file_entry_copies_to_clipboard(self, mock_rumps, clipsy_app, make_entry):

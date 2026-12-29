@@ -258,7 +258,7 @@ class ClipsyApp(rumps.App):
 
     def _write_to_pasteboard(self, entry: ClipboardEntry) -> bool:
         """Put an entry back on the clipboard with its rich formats. Returns False if it had nothing to copy."""
-        from AppKit import NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString
+        from AppKit import NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF
         from Foundation import NSData
 
         pb = NSPasteboard.generalPasteboard()
@@ -274,8 +274,10 @@ class ClipsyApp(rumps.App):
             img_data = NSData.dataWithContentsOfFile_(entry.image_path)
             if not img_data:
                 return False
+            # The monitor stores an image as .tiff when the copying app offered no PNG
+            img_type = NSPasteboardTypeTIFF if Path(entry.image_path).suffix == ".tiff" else NSPasteboardTypePNG
             pb.clearContents()
-            pb.setData_forType_(img_data, NSPasteboardTypePNG)
+            pb.setData_forType_(img_data, img_type)
         else:
             return False
         self._monitor.sync_change_count()

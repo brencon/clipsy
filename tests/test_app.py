@@ -850,12 +850,17 @@ class TestOnEntryClick:
         mock_ns_data.dataWithContentsOfFile_.assert_called_with(image_path)
         mock_pasteboard.setData_forType_.assert_called_once_with(mock_ns_data.dataWithContentsOfFile_.return_value, expected_type)
 
+    @pytest.mark.parametrize("present", [["a.pdf", "b.pdf"], ["a.pdf"], []])
     @patch("clipsy.app.rumps")
-    def test_file_entry_copies_to_clipboard(self, mock_rumps, clipsy_app, make_entry):
-        """Test that file entry is copied to clipboard."""
+    def test_file_entry_copies_files_and_paths(self, mock_rumps, clipsy_app, make_entry, tmp_path, present):
+        """Files still on disk go back as files; every path also goes back as text."""
         clipsy_app._build_menu = MagicMock()
+        paths = [str(tmp_path / "a.pdf"), str(tmp_path / "b.pdf")]
+        for name in present:
+            (tmp_path / name).write_bytes(b"%PDF")
+        text = "\n".join(paths)
 
-        entry = make_entry("/path/to/file.pdf", content_type=ContentType.FILE, content_hash="h1")
+        entry = make_entry(text, content_type=ContentType.FILE, content_hash="h1")
         entry_id = clipsy_app._storage.add_entry(entry)
         clipsy_app._entry_ids[f"clipsy_entry_{entry_id}"] = entry_id
 
@@ -875,6 +880,7 @@ class TestOnEntryClick:
                     NSEvent=mock_ns_event,
                     NSAlternateKeyMask=0x80000,
                     NSPasteboard=mock_ns_pasteboard,
+                    NSFilenamesPboardType="NSFilenamesPboardType",
                     NSPasteboardTypeString="public.utf8-plain-text",
                     NSPasteboardTypePNG="public.png",
                 ),
@@ -883,7 +889,13 @@ class TestOnEntryClick:
         ):
             clipsy_app._on_entry_click(sender)
 
-        mock_pasteboard.setString_forType_.assert_called()
+        mock_pasteboard.setString_forType_.assert_called_once_with(text, "public.utf8-plain-text")
+        on_disk = [str(tmp_path / name) for name in present]
+        if on_disk:
+            mock_pasteboard.setPropertyList_forType_.assert_called_once_with(on_disk, "NSFilenamesPboardType")
+        else:
+            mock_pasteboard.setPropertyList_forType_.assert_not_called()
+            mock_pasteboard.clearContents.assert_called_once()
 
 
 class TestOnSearch:

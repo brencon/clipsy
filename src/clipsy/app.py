@@ -258,11 +258,20 @@ class ClipsyApp(rumps.App):
 
     def _write_to_pasteboard(self, entry: ClipboardEntry) -> bool:
         """Put an entry back on the clipboard with its rich formats. Returns False if it had nothing to copy."""
-        from AppKit import NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF
+        from AppKit import NSFilenamesPboardType, NSPasteboard, NSPasteboardTypePNG, NSPasteboardTypeString, NSPasteboardTypeTIFF
         from Foundation import NSData
 
         pb = NSPasteboard.generalPasteboard()
-        if entry.content_type in (ContentType.TEXT, ContentType.FILE) and entry.text_content:
+        if entry.content_type == ContentType.FILE and entry.text_content:
+            # Files still on disk go back as files (Finder pastes them); the paths also stay as text
+            existing = [p for p in entry.text_content.split("\n") if Path(p).exists()]
+            if existing:
+                pb.declareTypes_owner_([NSFilenamesPboardType, NSPasteboardTypeString], None)
+                pb.setPropertyList_forType_(existing, NSFilenamesPboardType)
+            else:
+                pb.clearContents()
+            pb.setString_forType_(entry.text_content, NSPasteboardTypeString)
+        elif entry.content_type == ContentType.TEXT and entry.text_content:
             pb.clearContents()
             pb.setString_forType_(entry.text_content, NSPasteboardTypeString)
             for raw, pb_type in ((entry.rtf_data, "public.rtf"), (entry.html_data, "public.html")):

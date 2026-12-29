@@ -170,10 +170,12 @@ class TestCheckStatus:
 
     @patch("clipsy.__main__.subprocess.run")
     @patch("clipsy.__main__.PLIST_PATH")
-    def test_not_running_not_installed(self, mock_plist, mock_run):
+    def test_not_running_not_installed(self, mock_plist, mock_run, capsys):
         mock_plist.exists.return_value = False
         mock_run.return_value = MagicMock(returncode=1)
         assert check_status() == 1
+        # Installing is the bare command; "clipsy install" is rejected by the argument parser
+        assert capsys.readouterr().out.endswith("LaunchAgent not installed. Run: clipsy\n")
 
 
 class TestCLIParsing:

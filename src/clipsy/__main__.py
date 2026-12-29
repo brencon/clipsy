@@ -136,7 +136,7 @@ def check_status() -> int:
         if PLIST_PATH.exists():
             print(f"LaunchAgent installed but not loaded: {PLIST_PATH}")
         else:
-            print("LaunchAgent not installed. Run: clipsy install")
+            print("LaunchAgent not installed. Run: clipsy")
         return 1
 
 

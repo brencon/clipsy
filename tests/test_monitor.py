@@ -173,6 +173,44 @@ class TestFileClipboard:
         assert entries[0].content_type == ContentType.FILE
         assert "3 files" in entries[0].preview
 
+    def test_finder_copy_is_a_file_not_its_name_or_icon(self, monitor, mock_pasteboard, storage):
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = ["public.utf8-plain-text", "NSFilenamesPboardType", "public.tiff"]
+        mock_pasteboard.stringForType_.return_value = "document.pdf"
+        mock_pasteboard.propertyListForType_.return_value = ["/Users/test/document.pdf"]
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.NSPasteboardTypePNG", "public.png"),
+            patch("clipsy.monitor.NSPasteboardTypeTIFF", "public.tiff"),
+            patch("clipsy.monitor.NSFilenamesPboardType", "NSFilenamesPboardType"),
+        ):
+            assert monitor.check_clipboard() is True
+
+        entries = storage.get_recent()
+        assert len(entries) == 1
+        assert entries[0].content_type == ContentType.FILE
+        assert entries[0].text_content == "/Users/test/document.pdf"
+        mock_pasteboard.dataForType_.assert_not_called()
+
+    def test_empty_filenames_fall_back_to_text(self, monitor, mock_pasteboard, storage):
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = ["public.utf8-plain-text", "NSFilenamesPboardType"]
+        mock_pasteboard.stringForType_.return_value = "plain words"
+        mock_pasteboard.propertyListForType_.return_value = None
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.NSPasteboardTypePNG", "public.png"),
+            patch("clipsy.monitor.NSPasteboardTypeTIFF", "public.tiff"),
+            patch("clipsy.monitor.NSFilenamesPboardType", "NSFilenamesPboardType"),
+        ):
+            assert monitor.check_clipboard() is True
+
+        entries = storage.get_recent()
+        assert entries[0].content_type == ContentType.TEXT
+        assert entries[0].text_content == "plain words"
+
 
 class TestImageClipboard:
     def test_png_image(self, monitor, mock_pasteboard, storage, tmp_path):

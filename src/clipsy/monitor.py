@@ -69,6 +69,12 @@ class ClipboardMonitor:
         if types is None:
             return None
 
+        # Finder offers a copied file's name as text and its icon as an image, so files are read first
+        if NSFilenamesPboardType in types:
+            entry = self._read_files()
+            if entry:
+                return entry
+
         if NSPasteboardTypeString in types:
             entry = self._read_text(types)
             if entry:
@@ -79,9 +85,6 @@ class ClipboardMonitor:
                 entry = self._read_image(img_type)
                 if entry:
                     return entry
-
-        if NSFilenamesPboardType in types:
-            return self._read_files()
 
         return None
 

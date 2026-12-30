@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v1.11.11 (2026-12-30)
+
+### Bug Fixes
+
+- Keep the closing quote visible when a quoted password is hidden
+  ([`8e4d782`](https://github.com/brencon/clipsy/commit/8e4d782ebe41c97603f8a4572338232646e6eae8))
+
+- Save screenshot-sized images and say when an image is too large
+  ([`2f9fe05`](https://github.com/brencon/clipsy/commit/2f9fe0580ce860953c8575f1c3b3ccd983c63276))
+
+### Continuous Integration
+
+- Add a manual publish run for a tagged release and narrow job permissions
+  ([`acf54c0`](https://github.com/brencon/clipsy/commit/acf54c0219b66ad2d2b321ce4f0bcb672d034c4a))
+
+- Pin GitHub Actions to commit SHAs with version comments
+  ([`af0a0dc`](https://github.com/brencon/clipsy/commit/af0a0dc375683610bab011946267d06d0d05ece2))
+
+### Documentation
+
+- Note the manual Release run for a release that failed after tagging
+  ([`100f6ea`](https://github.com/brencon/clipsy/commit/100f6ea3ce92682bbcb16d95844cbccf34696d9d))
+
+### Testing
+
+- Cover the word boundary on short password labels (bypass=, OAuth:)
+  ([`d39d721`](https://github.com/brencon/clipsy/commit/d39d72184f08a8904faba0acb57006097219735b))
+
+
 ## v1.11.10 (2026-12-30)
 
 ### Bug Fixes

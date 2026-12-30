@@ -88,6 +88,9 @@ class TestDetectPasswords:
             "compass bearing north",
             "OAuth tokens rotate weekly",
             "auth required for uploads",
+            "bypass=enabled",
+            "OAuth: required",
+            "compass: northwest",
         ],
     )
     def test_prose_is_not_a_password(self, text):

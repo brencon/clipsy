@@ -4,25 +4,53 @@ on:
   push:
     branches:
       - main
+  # Recovery: publish an existing tag to PyPI and the tap when the run that created it failed partway
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version already tagged on GitHub, for example 1.11.10"
+        required: true
+        type: string
 
 permissions:
-  contents: write
-  id-token: write  # Required for PyPI trusted publishing
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
     concurrency: release
+    permissions:
+      contents: write
+      id-token: write  # Required for PyPI trusted publishing
     outputs:
-      new_release: ${{ steps.release.outputs.new_release }}
-      version: ${{ steps.release.outputs.version }}
+      new_release: ${{ steps.release.outputs.new_release || steps.manual.outputs.new_release }}
+      version: ${{ steps.release.outputs.version || steps.manual.outputs.version }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.version) || '' }}
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Use the requested tag
+        id: manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          if ! [[ "$REQUESTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::version must look like 1.11.10"
+            exit 1
+          fi
+          tagged=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$tagged" != "$REQUESTED" ]; then
+            echo "::error::tag v$REQUESTED holds version $tagged"
+            exit 1
+          fi
+          echo "new_release=true" >> $GITHUB_OUTPUT
+          echo "version=$REQUESTED" >> $GITHUB_OUTPUT
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -34,6 +62,7 @@ jobs:
 
       - name: Python Semantic Release
         id: release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -57,14 +86,17 @@ jobs:
           git push origin main --tags
 
       - name: Build package
-        if: steps.release.outputs.new_release == 'true'
+        if: steps.release.outputs.new_release == 'true' || steps.manual.outputs.new_release == 'true'
         run: |
           pip install build
           python -m build
 
       - name: Publish to PyPI
-        if: steps.release.outputs.new_release == 'true'
+        if: steps.release.outputs.new_release == 'true' || steps.manual.outputs.new_release == 'true'
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # A recovery run for a version PyPI already has goes on to the tap
+          skip-existing: ${{ github.event_name == 'workflow_dispatch' }}
         # Uses trusted publishing - no token needed
         # Configure at: https://pypi.org/manage/account/publishing/
 
@@ -73,6 +105,8 @@ jobs:
     if: needs.release.outputs.new_release == 'true'
     # macOS so pip resolves the same wheels and markers Homebrew users get
     runs-on: macos-latest
+    permissions:
+      contents: read
     env:
       VERSION: ${{ needs.release.outputs.version }}
 

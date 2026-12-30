@@ -2,6 +2,27 @@
 
 <!-- version list -->
 
+## v1.11.9 (2026-12-30)
+
+### Bug Fixes
+
+- Save a Finder file copy as a file, not as its name
+  ([`df632b5`](https://github.com/brencon/clipsy/commit/df632b5876341eb5f5c36fa902c8e974ab7ee336))
+
+### Documentation
+
+- Note that files paste back as files and cards need a valid checksum to be masked
+  ([`8fef09e`](https://github.com/brencon/clipsy/commit/8fef09e29eeff7282ac0c31c45281567d3c78f8d))
+
+- Record fix bundling, enforced coverage and pinned-entry rules in CLAUDE.md
+  ([`a70292b`](https://github.com/brencon/clipsy/commit/a70292b054af9ffa596a99ad7dc83d1c75a40ed3))
+
+### Testing
+
+- Close suite gaps, require 100% coverage, stop release on a failed push
+  ([`ab1cd25`](https://github.com/brencon/clipsy/commit/ab1cd25e715fd8a7fbe6aeb6b9b476939416a1ad))
+
+
 ## v1.11.8 (2026-12-29)
 
 ### Bug Fixes

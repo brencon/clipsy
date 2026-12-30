@@ -414,6 +414,54 @@ class TestLargeImageHandling:
         # No entry should be stored
         assert storage.count() == 0
 
+    def test_too_large_image_is_announced_once(self, monitor, mock_pasteboard, storage):
+        notices = []
+        monitor._on_notice = notices.append
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = ["public.png", "public.tiff"]
+        mock_pasteboard.dataForType_.return_value = b"\x00" * 2048
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.NSPasteboardTypePNG", "public.png"),
+            patch("clipsy.monitor.NSPasteboardTypeTIFF", "public.tiff"),
+            patch("clipsy.monitor.NSFilenamesPboardType", "NSFilenamesPboardType"),
+            patch("clipsy.monitor.MAX_IMAGE_SIZE", 1024),
+        ):
+            assert monitor.check_clipboard() is False
+            mock_pasteboard.changeCount.return_value = 2
+            mock_pasteboard.types.return_value = ["public.utf8-plain-text"]
+            mock_pasteboard.stringForType_.return_value = "plain text"
+            assert monitor.check_clipboard() is True
+
+        assert notices == ["Image too large"]
+        assert storage.count() == 1
+
+    def test_no_notice_when_nothing_was_too_large(self, monitor, mock_pasteboard):
+        notices = []
+        monitor._on_notice = notices.append
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = []
+
+        assert monitor.check_clipboard() is False
+        assert notices == []
+
+    def test_screenshot_sized_image_is_saved(self, monitor, mock_pasteboard, storage):
+        mock_pasteboard.changeCount.return_value = 1
+        mock_pasteboard.types.return_value = ["public.png"]
+        mock_pasteboard.dataForType_.return_value = b"\x89PNG\r\n\x1a\n" + b"\x00" * 14_000_000
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.NSPasteboardTypePNG", "public.png"),
+            patch("clipsy.monitor.NSPasteboardTypeTIFF", "public.tiff"),
+            patch("clipsy.monitor.NSFilenamesPboardType", "NSFilenamesPboardType"),
+            patch("clipsy.monitor.create_thumbnail", return_value=False),
+        ):
+            assert monitor.check_clipboard() is True
+
+        assert storage.count() == 1
+
 
 class TestThumbnailGeneration:
     def test_thumbnail_generated_with_image(self, monitor, mock_pasteboard, storage, tmp_path):

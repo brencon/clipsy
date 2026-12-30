@@ -1534,6 +1534,7 @@ class TestInitApp:
         mock_dirs.assert_called_once()
         mock_storage.assert_called_once()
         mock_monitor.assert_called_once()
+        assert mock_monitor.call_args.kwargs["on_notice"] == clipsy_app._flash
 
     @pytest.mark.parametrize(
         ("saved", "env_default", "expected"),

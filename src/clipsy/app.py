@@ -46,7 +46,7 @@ class ClipsyApp(rumps.App):
         """Initialize app components. Separated for testability."""
         ensure_dirs()
         self._storage = StorageManager(DB_PATH)
-        self._monitor = ClipboardMonitor(self._storage, on_change=self._refresh_menu)
+        self._monitor = ClipboardMonitor(self._storage, on_change=self._refresh_menu, on_notice=self._flash)
         self._entry_ids: dict[str, int] = {}
         # A choice made in the menu outlasts restarts; CLIPSY_AUTO_PASTE only sets the value before the first one
         saved = self._storage.get_setting(AUTO_PASTE_SETTING)

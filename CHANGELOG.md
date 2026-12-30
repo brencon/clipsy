@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v1.11.10 (2026-12-30)
+
+### Bug Fixes
+
+- Keep a file and a text copy of its path as separate entries
+  ([`650ce11`](https://github.com/brencon/clipsy/commit/650ce1118d6cf114f54b94164baf1c19633f92ba))
+
+- Remember the Auto-Paste menu choice across restarts
+  ([`ceb4f50`](https://github.com/brencon/clipsy/commit/ceb4f50ce8ab9297bdc7f6e1835166cc0f3c9c22))
+
+### Documentation
+
+- The Auto-Paste menu choice is remembered and overrides CLIPSY_AUTO_PASTE
+  ([`e0b92fa`](https://github.com/brencon/clipsy/commit/e0b92faa479a422b08cdafc04647224b47309218))
+
+
 ## v1.11.9 (2026-12-30)
 
 ### Bug Fixes

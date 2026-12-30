@@ -119,6 +119,7 @@ Conventional commits drive releases (python-semantic-release):
 - Never bump versions or edit `CHANGELOG.md` by hand; the release workflow does both on every push to `main`
 - **Bundle fixes.** Every merge to `main` that carries a `fix` or `feat` commit cuts a release, so collect fixes on one batch branch and merge them in one PR: one release, one set of release notes, one upgrade. `docs`, `test`, `ci` and `chore` PRs can merge on their own
 - The same workflow publishes to PyPI (trusted publishing) and regenerates the tap formula with `scripts/update_homebrew_formula.py`
+- If a release fails after tagging (PyPI upload or tap update), re-running the job cannot finish it. Run the Release workflow by hand with the version instead (`gh workflow run release.yml -f version=X.Y.Z`): it builds from tag `vX.Y.Z`, publishes to PyPI (skipping a version PyPI already has) and updates the tap
 - After a release: `scripts/check_release.sh [version]` verifies the tag, Release run, GitHub release, PyPI, CHANGELOG and tap formula (exit 3, "NOT CHECKED", means GitHub's API did not answer; re-run); after `pipx upgrade clipsy`, `scripts/check_upgrade.sh [version]` verifies the running copy and its log. Both are read-only
 
 ### Branch Naming

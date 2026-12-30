@@ -121,6 +121,17 @@ class TestDetectPasswords:
         assert len(matches) == 1
         assert matches[0].sensitive_type == SensitiveType.PASSWORD
 
+    @pytest.mark.parametrize(
+        ("text", "masked"),
+        [
+            ('secret="abc123xyz"', 'secret="••••••••"'),
+            ("password='hunter22' next", "password='••••••••' next"),
+            ('token=ab"cd1234', "token=••••••••"),
+        ],
+    )
+    def test_closing_quote_stays_visible(self, text, masked):
+        assert mask_text(text) == masked
+
 
 class TestDetectSSN:
     def test_ssn_with_dashes(self):

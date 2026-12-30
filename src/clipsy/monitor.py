@@ -25,9 +25,16 @@ logger = logging.getLogger(__name__)
 
 
 class ClipboardMonitor:
-    def __init__(self, storage: StorageManager, on_change: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        storage: StorageManager,
+        on_change: Callable[[], None] | None = None,
+        on_notice: Callable[[str], None] | None = None,
+    ):
         self._storage = storage
         self._on_change = on_change
+        self._on_notice = on_notice
+        self._skipped_large_image = False
         self._pasteboard = NSPasteboard.generalPasteboard()
         self._last_change_count = self._pasteboard.changeCount()
         ensure_dirs()
@@ -40,8 +47,11 @@ class ClipboardMonitor:
         self._last_change_count = current_count
 
         try:
+            self._skipped_large_image = False
             entry = self._read_clipboard()
             if entry is None:
+                if self._skipped_large_image and self._on_notice:
+                    self._on_notice("Image too large")
                 return False
 
             existing = self._storage.find_by_hash(entry.content_hash, entry.content_type)
@@ -142,6 +152,7 @@ class ClipboardMonitor:
         img_bytes = bytes(data)
         if len(img_bytes) > MAX_IMAGE_SIZE:
             logger.warning("Image too large (%d bytes), skipping", len(img_bytes))
+            self._skipped_large_image = True
             return None
 
         content_hash = compute_hash(img_bytes)

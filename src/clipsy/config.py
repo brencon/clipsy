@@ -11,7 +11,7 @@ ACCESSIBILITY_CHECK_INTERVAL = 10  # seconds between Accessibility permission re
 FLASH_SECONDS = 1.5  # seconds a confirmation stays next to the menu bar icon
 MAX_ENTRIES = 500  # auto-purge threshold
 MAX_TEXT_SIZE = 1_000_000  # 1MB text limit
-MAX_IMAGE_SIZE = 10_000_000  # 10MB image limit
+MAX_IMAGE_SIZE = 25_000_000  # 25MB image limit: full-screen screenshots on high-resolution displays run 12-14MB
 PREVIEW_LENGTH = 60  # characters shown in menu item
 def _parse_menu_display_count() -> int:
     raw = os.environ.get("CLIPSY_MENU_DISPLAY_COUNT")

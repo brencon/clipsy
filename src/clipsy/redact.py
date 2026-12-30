@@ -48,9 +48,10 @@ PATTERNS: dict[SensitiveType, list[re.Pattern]] = {
     ],
     SensitiveType.PASSWORD: [
         # A label must not follow a letter ("compass", "OAuth"); an underscore is fine (DB_PASSWORD=...).
-        # Only "password" may take a bare space before its value: weaker labels with a space are mostly prose
-        re.compile(r"(?<![a-zA-Z])(?:password|passwd)[=:\s]+['\"]?(\S{6,})['\"]?", re.IGNORECASE),
-        re.compile(r"(?<![a-zA-Z])(?:pwd|pass|secret|token|api_key|apikey|auth)\s*[=:]\s*['\"]?(\S{6,})['\"]?", re.IGNORECASE),
+        # Only "password" may take a bare space before its value: weaker labels with a space are mostly prose.
+        # The value stops before a closing quote, so the masked preview keeps it: secret="••••••••"
+        re.compile(r"(?<![a-zA-Z])(?:password|passwd)[=:\s]+['\"]?(\S{6,}?)['\"]?(?=\s|$)", re.IGNORECASE),
+        re.compile(r"(?<![a-zA-Z])(?:pwd|pass|secret|token|api_key|apikey|auth)\s*[=:]\s*['\"]?(\S{6,}?)['\"]?(?=\s|$)", re.IGNORECASE),
     ],
     SensitiveType.SSN: [
         re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),  # 123-45-6789

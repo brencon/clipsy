@@ -1253,6 +1253,13 @@ class TestAutoPaste:
         clipsy_app._on_toggle_auto_paste(None)
         assert clipsy_app._auto_paste is False
 
+    def test_toggle_saves_the_choice(self, clipsy_app):
+        clipsy_app._auto_paste = True
+        clipsy_app._on_toggle_auto_paste(None)
+        assert clipsy_app._storage.get_setting("auto_paste") == "off"
+        clipsy_app._on_toggle_auto_paste(None)
+        assert clipsy_app._storage.get_setting("auto_paste") == "on"
+
     @patch("clipsy.app.simulate_paste")
     @patch("clipsy.app.rumps")
     def test_auto_paste_schedules_paste_when_enabled(
@@ -1527,6 +1534,25 @@ class TestInitApp:
         mock_dirs.assert_called_once()
         mock_storage.assert_called_once()
         mock_monitor.assert_called_once()
+
+    @pytest.mark.parametrize(
+        ("saved", "env_default", "expected"),
+        [(None, True, True), (None, False, False), ("off", True, False), ("on", False, True)],
+    )
+    @patch("clipsy.app.ClipboardMonitor")
+    @patch("clipsy.app.StorageManager")
+    @patch("clipsy.app.ensure_dirs")
+    def test_saved_menu_choice_wins_over_the_default(
+        self, _dirs, mock_storage, _monitor, clipsy_app, storage, saved, env_default, expected
+    ):
+        if saved is not None:
+            storage.set_setting("auto_paste", saved)
+        mock_storage.return_value = storage
+
+        with patch("clipsy.app.AUTO_PASTE", env_default):
+            clipsy_app._init_app()
+
+        assert clipsy_app._auto_paste is expected
 
 
 class TestBuildMenu:

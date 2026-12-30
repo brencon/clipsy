@@ -493,3 +493,29 @@ class TestRichTextMigration:
         assert "html_data" in columns
 
         mgr.close()
+
+
+class TestSettings:
+    def test_missing_setting_is_none(self, storage):
+        assert storage.get_setting("auto_paste") is None
+
+    def test_set_then_overwrite(self, storage):
+        storage.set_setting("auto_paste", "off")
+        storage.set_setting("auto_paste", "on")
+        assert storage.get_setting("auto_paste") == "on"
+
+    def test_settings_table_is_added_to_an_existing_database(self, tmp_path):
+        import sqlite3
+
+        from clipsy.storage import StorageManager
+
+        db = tmp_path / "old.db"
+        StorageManager(db).close()
+        conn = sqlite3.connect(db)
+        conn.execute("DROP TABLE settings")
+        conn.commit()
+        conn.close()
+        with StorageManager(db) as first:
+            first.set_setting("auto_paste", "off")
+        with StorageManager(db) as reopened:
+            assert reopened.get_setting("auto_paste") == "off"

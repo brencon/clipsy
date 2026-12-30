@@ -146,10 +146,11 @@ class StorageManager:
         ).fetchone()
         return self._row_to_entry(row) if row else None
 
-    def find_by_hash(self, content_hash: str) -> ClipboardEntry | None:
+    def find_by_hash(self, content_hash: str, content_type: ContentType) -> ClipboardEntry | None:
+        # A file entry hashes its path, so a text copy of that path has the same hash but is a different entry
         row = self._conn.execute(
-            "SELECT * FROM clipboard_entries WHERE content_hash = ? ORDER BY created_at DESC LIMIT 1",
-            (content_hash,),
+            "SELECT * FROM clipboard_entries WHERE content_hash = ? AND content_type = ? ORDER BY created_at DESC LIMIT 1",
+            (content_hash, content_type.value),
         ).fetchone()
         return self._row_to_entry(row) if row else None
 

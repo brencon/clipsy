@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 APP_TITLE = "✂️"
 ENTRY_KEY_PREFIX = "clipsy_entry_"
 NEEDS_ACCESSIBILITY = "needs Accessibility permission"
+AUTO_PASTE_SETTING = "auto_paste"
 
 
 @dataclass
@@ -47,7 +48,9 @@ class ClipsyApp(rumps.App):
         self._storage = StorageManager(DB_PATH)
         self._monitor = ClipboardMonitor(self._storage, on_change=self._refresh_menu)
         self._entry_ids: dict[str, int] = {}
-        self._auto_paste = AUTO_PASTE
+        # A choice made in the menu outlasts restarts; CLIPSY_AUTO_PASTE only sets the value before the first one
+        saved = self._storage.get_setting(AUTO_PASTE_SETTING)
+        self._auto_paste = AUTO_PASTE if saved is None else saved == "on"
         self._flash_until: float | None = None
         self._log_auto_paste_permission()
         self._build_menu()
@@ -357,6 +360,7 @@ class ClipsyApp(rumps.App):
 
     def _on_toggle_auto_paste(self, _sender) -> None:
         self._auto_paste = not self._auto_paste
+        self._storage.set_setting(AUTO_PASTE_SETTING, "on" if self._auto_paste else "off")
         self._refresh_menu()
 
     def _on_clear(self, _sender) -> None:

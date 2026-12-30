@@ -44,7 +44,7 @@ class ClipboardMonitor:
             if entry is None:
                 return False
 
-            existing = self._storage.find_by_hash(entry.content_hash)
+            existing = self._storage.find_by_hash(entry.content_hash, entry.content_type)
             if existing:
                 self._storage.update_timestamp(existing.id)
                 # Redaction rules change between releases; a fresh copy is re-judged by the current ones

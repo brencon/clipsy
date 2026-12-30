@@ -193,6 +193,28 @@ class TestFileClipboard:
         assert entries[0].text_content == "/Users/test/document.pdf"
         mock_pasteboard.dataForType_.assert_not_called()
 
+    @pytest.mark.parametrize("file_first", [True, False])
+    def test_file_and_text_of_its_path_stay_separate_entries(self, monitor, mock_pasteboard, storage, file_first):
+        path = "/Users/test/document.pdf"
+        file_copy = (["NSFilenamesPboardType"], [path])
+        text_copy = (["public.utf8-plain-text"], None)
+        copies = [file_copy, text_copy] if file_first else [text_copy, file_copy]
+        mock_pasteboard.stringForType_.return_value = path
+
+        with (
+            patch("clipsy.monitor.NSPasteboardTypeString", "public.utf8-plain-text"),
+            patch("clipsy.monitor.NSPasteboardTypePNG", "public.png"),
+            patch("clipsy.monitor.NSPasteboardTypeTIFF", "public.tiff"),
+            patch("clipsy.monitor.NSFilenamesPboardType", "NSFilenamesPboardType"),
+        ):
+            for count, (types, filenames) in enumerate(copies, start=1):
+                mock_pasteboard.changeCount.return_value = count
+                mock_pasteboard.types.return_value = types
+                mock_pasteboard.propertyListForType_.return_value = filenames
+                assert monitor.check_clipboard() is True
+
+        assert sorted(e.content_type.value for e in storage.get_recent()) == ["file", "text"]
+
     def test_empty_filenames_fall_back_to_text(self, monitor, mock_pasteboard, storage):
         mock_pasteboard.changeCount.return_value = 1
         mock_pasteboard.types.return_value = ["public.utf8-plain-text", "NSFilenamesPboardType"]

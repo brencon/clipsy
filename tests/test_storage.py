@@ -1,6 +1,8 @@
 from dataclasses import replace
 from datetime import datetime, timedelta
 
+from clipsy.models import ContentType
+
 
 class TestAddAndRetrieve:
     def test_add_entry(self, storage, make_entry):
@@ -36,12 +38,17 @@ class TestAddAndRetrieve:
 class TestDeduplication:
     def test_find_by_hash(self, storage, make_entry):
         storage.add_entry(make_entry("dup test", content_hash="unique_hash"))
-        found = storage.find_by_hash("unique_hash")
+        found = storage.find_by_hash("unique_hash", ContentType.TEXT)
         assert found is not None
         assert found.text_content == "dup test"
 
     def test_find_by_hash_not_found(self, storage):
-        assert storage.find_by_hash("nonexistent") is None
+        assert storage.find_by_hash("nonexistent", ContentType.TEXT) is None
+
+    def test_find_by_hash_matches_only_the_same_content_type(self, storage, make_entry):
+        storage.add_entry(make_entry("/Users/test/a.pdf", content_type=ContentType.FILE, content_hash="same"))
+        assert storage.find_by_hash("same", ContentType.TEXT) is None
+        assert storage.find_by_hash("same", ContentType.FILE).content_type == ContentType.FILE
 
     def test_get_recent_unpinned_skips_pinned_but_fills_limit(self, storage, make_entry):
         start = datetime(2026, 1, 1)
@@ -486,3 +493,29 @@ class TestRichTextMigration:
         assert "html_data" in columns
 
         mgr.close()
+
+
+class TestSettings:
+    def test_missing_setting_is_none(self, storage):
+        assert storage.get_setting("auto_paste") is None
+
+    def test_set_then_overwrite(self, storage):
+        storage.set_setting("auto_paste", "off")
+        storage.set_setting("auto_paste", "on")
+        assert storage.get_setting("auto_paste") == "on"
+
+    def test_settings_table_is_added_to_an_existing_database(self, tmp_path):
+        import sqlite3
+
+        from clipsy.storage import StorageManager
+
+        db = tmp_path / "old.db"
+        StorageManager(db).close()
+        conn = sqlite3.connect(db)
+        conn.execute("DROP TABLE settings")
+        conn.commit()
+        conn.close()
+        with StorageManager(db) as first:
+            first.set_setting("auto_paste", "off")
+        with StorageManager(db) as reopened:
+            assert reopened.get_setting("auto_paste") == "off"

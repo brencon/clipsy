@@ -121,7 +121,7 @@ clipsy run        # Run in foreground (for debugging)
 | Variable | Default | Range | Description |
 |----------|---------|-------|-------------|
 | `CLIPSY_MENU_DISPLAY_COUNT` | `10` | 5 to 50 | Number of entries shown in the menu |
-| `CLIPSY_AUTO_PASTE` | `true` | `true`/`false` | Auto-paste on click (requires Accessibility permission) |
+| `CLIPSY_AUTO_PASTE` | `true` | `true`/`false` | Auto-paste on click (requires Accessibility permission); the Auto-Paste menu item overrides it once used |
 
 Set them in your shell, then run `clipsy` to apply them: it copies these settings into the login item and restarts it.
 
@@ -135,7 +135,7 @@ export CLIPSY_AUTO_PASTE=false
 clipsy
 ```
 
-Running `clipsy` again from a shell without them goes back to the defaults. Upgrades keep them. The **Auto-Paste** menu item switches auto-paste until Clipsy restarts; set `CLIPSY_AUTO_PASTE` to change it for good.
+Running `clipsy` again from a shell without them goes back to the defaults. Upgrades keep them. The **Auto-Paste** menu item switches auto-paste and Clipsy remembers the choice across restarts and upgrades. Once you have used the menu item, it takes precedence: `CLIPSY_AUTO_PASTE` only sets auto-paste until then.
 
 ### Auto-Paste
 

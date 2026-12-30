@@ -41,6 +41,11 @@ CREATE TRIGGER IF NOT EXISTS clipboard_ai AFTER INSERT ON clipboard_entries BEGI
     VALUES (new.id, new.preview, new.text_content);
 END;
 
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE TRIGGER IF NOT EXISTS clipboard_ad AFTER DELETE ON clipboard_entries BEGIN
     INSERT INTO clipboard_fts(clipboard_fts, rowid, preview, text_content)
     VALUES ('delete', old.id, old.preview, old.text_content);
@@ -146,10 +151,11 @@ class StorageManager:
         ).fetchone()
         return self._row_to_entry(row) if row else None
 
-    def find_by_hash(self, content_hash: str) -> ClipboardEntry | None:
+    def find_by_hash(self, content_hash: str, content_type: ContentType) -> ClipboardEntry | None:
+        # A file entry hashes its path, so a text copy of that path has the same hash but is a different entry
         row = self._conn.execute(
-            "SELECT * FROM clipboard_entries WHERE content_hash = ? ORDER BY created_at DESC LIMIT 1",
-            (content_hash,),
+            "SELECT * FROM clipboard_entries WHERE content_hash = ? AND content_type = ? ORDER BY created_at DESC LIMIT 1",
+            (content_hash, content_type.value),
         ).fetchone()
         return self._row_to_entry(row) if row else None
 
@@ -235,6 +241,17 @@ class StorageManager:
     def clear_pinned(self) -> None:
         """Unpin all pinned entries."""
         self._conn.execute("UPDATE clipboard_entries SET pinned = 0 WHERE pinned = 1")
+        self._conn.commit()
+
+    def get_setting(self, key: str) -> str | None:
+        row = self._conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set_setting(self, key: str, value: str) -> None:
+        self._conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
         self._conn.commit()
 
     def close(self) -> None:

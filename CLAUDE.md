@@ -60,7 +60,7 @@ python3 -m venv .venv
 | Variable | Effect |
 |---|---|
 | `CLIPSY_DATA_DIR` | Data directory (default `~/.local/share/clipsy`) |
-| `CLIPSY_AUTO_PASTE` | Turn auto-paste on or off |
+| `CLIPSY_AUTO_PASTE` | Turn auto-paste on or off, until the Auto-Paste menu item is used; the menu choice is saved in the `settings` table and wins after that |
 | `CLIPSY_MENU_DISPLAY_COUNT` | Number of entries shown in the menu |
 
 `clipsy` (install) copies `CLIPSY_AUTO_PASTE` and `CLIPSY_MENU_DISPLAY_COUNT` from its shell into the LaunchAgent plist (`config.SERVICE_SETTINGS`); the background service sees nothing else. `CLIPSY_DATA_DIR` applies only to a `clipsy run` started from a shell, such as a test copy: launchd's log path is fixed to the default data directory, so passing it would split the log.
